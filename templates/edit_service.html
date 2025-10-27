@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>تعديل سجل الصرفيس</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; background-color: #f2f2f2; }
+.dark { background-color: #1c1c1c; color: #fff; }
+header h1 { text-align: center; margin-bottom: 20px; }
+button, .btn { padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer; }
+.btn-edit { background-color: #4CAF50; color: white; }
+.btn-delete { background-color: #f44336; color: white; }
+form { display: flex; flex-wrap: wrap; gap: 10px; }
+form input { padding: 5px; flex: 1; }
+.dashboard-buttons { display: flex; justify-content: space-between; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>تعديل سجل الصرفيس</h1>
+</header>
+
+<div class="dashboard-buttons">
+    <a href="{{ url_for('trucks') }}" class="btn btn-edit"><i class="fa-solid fa-arrow-left"></i> العودة للشاحنات</a>
+    <a href="{{ url_for('logout') }}" class="btn btn-delete"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</a>
+</div>
+
+<!-- الوضع الليلي -->
+<button id="toggle-theme" class="btn"><i class="fa-solid fa-moon"></i> تبديل الوضع الليلي</button>
+
+<!-- Google Translate -->
+<div id="google_translate_element" style="margin-top:10px;"></div>
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'ar',
+    includedLanguages: 'ar,en,fr,it,de,sr,mk,sq,si,me,ro,bs,hr',
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+  }, 'google_translate_element');
+}
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+<form method="POST">
+    <input type="text" name="truck_name" value="{{ service.truck_name }}" placeholder="اسم الشاحنة" required>
+    <input type="date" name="last_service" value="{{ service.last_service }}" required>
+    <input type="date" name="next_control" value="{{ service.next_control }}" required>
+    <input type="text" name="brakes" value="{{ service.brakes }}" placeholder="الفرامل">
+    <input type="text" name="oil" value="{{ service.oil }}" placeholder="الزيت">
+    <input type="text" name="tires" value="{{ service.tires }}" placeholder="الإطارات">
+    <input type="text" name="body" value="{{ service.body }}" placeholder="البادي الخارجي">
+    <input type="text" name="highway_card" value="{{ service.highway_card }}" placeholder="كرت الطريق السريع">
+    <input type="text" name="notes" value="{{ service.notes }}" placeholder="ملاحظات">
+    <button type="submit" class="btn btn-edit"><i class="fa-solid fa-pen"></i> تعديل</button>
+</form>
+
+<script>
+document.getElementById('toggle-theme').addEventListener('click', ()=>{
+    document.body.classList.toggle('dark');
+});
+</script>
+</body>
+</html>

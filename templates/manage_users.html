@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="title">User Management</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+  body {
+    font-family: "Segoe UI", sans-serif;
+    background: #f7f9fc;
+    transition: background 0.3s, color 0.3s;
+  }
+  .navbar-gradient {
+    background: linear-gradient(90deg, #0d6efd, #6f42c1);
+  }
+  .user-card {
+    transition: all 0.3s ease;
+    border-radius: 0.9rem;
+    background: #fff;
+    border: none;
+  }
+  .user-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 6px 20px rgba(13,110,253,0.2);
+  }
+  .password-field { position: relative; }
+  .toggle-password { 
+    position: absolute; top: 50%; right: 10px;
+    transform: translateY(-50%); cursor: pointer; 
+  }
+  .btn-gradient-green {
+    background: linear-gradient(45deg, #28a745, #20c997);
+    color: #fff; border: none;
+  }
+  .btn-gradient-blue {
+    background: linear-gradient(45deg, #0d6efd, #6610f2);
+    color: #fff; border: none;
+  }
+  .btn-gradient-red {
+    background: linear-gradient(45deg, #dc3545, #fd7e14);
+    color: #fff; border: none;
+  }
+  .btn-gradient-orange {
+    background: linear-gradient(45deg, #fd7e14, #ffc107);
+    color: #fff; border: none;
+  }
+  .dark-mode {
+    background: #181a1b;
+    color: #e4e6eb;
+  }
+  .dark-mode .user-card {
+    background: #242526;
+    color: #e4e6eb;
+    box-shadow: none;
+  }
+  .dark-mode .navbar-gradient {
+    background: linear-gradient(90deg, #343a40, #000);
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-gradient px-3">
+  <a class="navbar-brand fw-bold text-white" href="#" data-i18n="title">🎯 User Management</a>
+  <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+    <button class="btn btn-light btn-sm" onclick="toggleTheme()" data-i18n="dark_mode">🌙 Dark Mode</button>
+    
+    <!-- اختيار اللغة -->
+    <select id="lang-select" class="form-select form-select-sm">
+      <option value="en">🇬🇧 English</option>
+      <option value="ar">🇸🇦 عربي</option>
+      <option value="de">🇩🇪 Deutsch</option>
+      <option value="sr">🇷🇸 Српски</option>
+    </select>
+
+    <a href="{{ url_for('dashboard') }}" class="btn btn-warning btn-sm" data-i18n="dashboard">🏠 Dashboard</a>
+    <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm" data-i18n="logout">🚪 Logout</a>
+  </div>
+</nav>
+
+<div class="container py-4">
+
+  <!-- Filter Form -->
+  <form method="POST" class="row row-cols-lg-auto g-3 align-items-center mb-4 shadow-sm p-3 bg-white rounded">
+    <div class="col-12">
+      <input type="text" name="username" class="form-control" placeholder="" data-i18n-placeholder="search_name" value="{{ selected_username or '' }}">
+    </div>
+    <div class="col-12">
+      <select name="year" class="form-select">
+        <option value="" data-i18n="all_years">-- All Years --</option>
+        {% for y in range(2022, 2031) %}
+          <option value="{{ y }}" {% if selected_year == y|string %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-gradient-blue w-100" data-i18n="filter">🔍 Filter</button>
+    </div>
+  </form>
+
+  <!-- Add User Form -->
+  <div class="card mb-4 p-3 shadow-sm">
+    <h5 class="mb-3" data-i18n="add_user">➕ Add New User</h5>
+    <form method="POST" action="{{ url_for('manage_users') }}">
+      <div class="row g-2">
+        <div class="col-md-3"><input type="text" name="username" class="form-control" placeholder="" data-i18n-placeholder="username" required></div>
+        <div class="col-md-3"><input type="password" name="password" class="form-control" placeholder="" data-i18n-placeholder="password" required></div>
+        <div class="col-md-3">
+          <select name="role" class="form-select">
+            <option value="worker" data-i18n="worker">👷 Worker</option>
+            <option value="supervisor" data-i18n="supervisor">Supervisor</option>
+            <option value="admin" data-i18n="admin">👨‍💼 Admin</option>
+          </select>
+        </div>
+        <div class="col-md-3"><button type="submit" class="btn btn-gradient-green w-100" data-i18n="add">➕ Add</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users List -->
+  <div class="row g-4">
+    {% for user in users %}
+    <div class="col-md-4">
+      <div class="card user-card p-3 shadow-sm">
+        <h5>{{ user['username'] }}</h5>
+        <p><span data-i18n="role">Role</span>: <span class="badge bg-info text-dark">{{ user['role'] }}</span></p>
+        <div class="password-field mb-2">
+          <input type="password" value="{{ user['password'] }}" class="form-control form-control-sm" readonly id="pass-{{ user['id'] }}">
+          <i class="bi bi-eye toggle-password" onclick="togglePassword('{{ user['id'] }}')"></i>
+        </div>
+        <p><span data-i18n="created_at">Created at</span>: {{ user['created_at'] }}</p>
+        <div class="d-flex justify-content-between flex-wrap">
+          <button class="btn btn-gradient-blue btn-sm mb-1" data-bs-toggle="modal" data-bs-target="#editModal{{ user['id'] }}"><i class="bi bi-pencil"></i> <span data-i18n="edit">Edit</span></button>
+          <form action="{{ url_for('delete_user', user_id=user['id']) }}" method="POST" onsubmit="return confirm('⚠️ Are you sure to delete this user?');" class="mb-1">
+            <button class="btn btn-gradient-red btn-sm"><i class="bi bi-trash"></i> <span data-i18n="delete">Delete</span></button>
+          </form>
+          <form action="{{ url_for('reset_password', user_id=user['id']) }}" method="POST" class="mb-1">
+            <button class="btn btn-gradient-orange btn-sm">🔑 <span data-i18n="reset_password">Reset Password</span></button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal{{ user['id'] }}" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form method="POST" action="{{ url_for('edit_user', user_id=user['id']) }}">
+            <div class="modal-header">
+              <h5 class="modal-title" data-i18n="edit_user">Edit User</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <input type="text" name="username" class="form-control mb-2" value="{{ user['username'] }}" required>
+              <select name="role" class="form-select mb-2">
+                <option value="worker" {% if user['role']=='worker' %}selected{% endif %} data-i18n="worker">Worker</option>
+                <option value="supervisor" {% if user['role']=='supervisor' %}selected{% endif %} data-i18n="supervisor">Supervisor</option>
+                <option value="admin" {% if user['role']=='admin' %}selected{% endif %} data-i18n="admin">Admin</option>
+              </select>
+              <input type="password" name="password" class="form-control" placeholder="" data-i18n-placeholder="new_password">
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-primary" data-i18n="save">💾 Save</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="cancel">❌ Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+function toggleTheme() {
+  document.body.classList.toggle("dark-mode");
+}
+function togglePassword(id) {
+  const passInput = document.getElementById('pass-' + id);
+  passInput.type = passInput.type === 'password' ? 'text' : 'password';
+}
+
+// 🌍 JSON Translations
+const translations = {
+  "en": {
+    "title":"User Management",
+    "dark_mode":"🌙 Dark Mode",
+    "dashboard":"🏠 Dashboard",
+    "logout":"🚪 Logout",
+    "search_name":"Search by name",
+    "all_years":"-- All Years --",
+    "filter":"🔍 Filter",
+    "add_user":"➕ Add New User",
+    "username":"Username",
+    "password":"Password",
+    "worker":"👷 Worker",
+    "supervisor":"Supervisor",
+    "admin":"👨‍💼 Admin",
+    "add":"➕ Add",
+    "role":"Role",
+    "created_at":"Created at",
+    "edit":"Edit",
+    "delete":"Delete",
+    "reset_password":"Reset Password",
+    "edit_user":"Edit User",
+    "new_password":"New password (optional)",
+    "save":"💾 Save",
+    "cancel":"❌ Cancel"
+  },
+  "ar": {
+    "title":"إدارة المستخدمين",
+    "dark_mode":"🌙 الوضع الليلي",
+    "dashboard":"🏠 الرئيسية",
+    "logout":"🚪 تسجيل الخروج",
+    "search_name":"ابحث بالاسم",
+    "all_years":"-- كل السنوات --",
+    "filter":"🔍 تصفية",
+    "add_user":"➕ إضافة مستخدم جديد",
+    "username":"اسم المستخدم",
+    "password":"كلمة المرور",
+    "worker":"👷 عامل",
+    "supervisor":"مشرف",
+    "admin":"👨‍💼 مدير",
+    "add":"➕ إضافة",
+    "role":"الدور",
+    "created_at":"تاريخ الإنشاء",
+    "edit":"تعديل",
+    "delete":"حذف",
+    "reset_password":"إعادة تعيين كلمة المرور",
+    "edit_user":"تعديل المستخدم",
+    "new_password":"كلمة مرور جديدة (اختياري)",
+    "save":"💾 حفظ",
+    "cancel":"❌ إلغاء"
+  },
+  "de": {
+    "title":"Benutzerverwaltung",
+    "dark_mode":"🌙 Dunkelmodus",
+    "dashboard":"🏠 Dashboard",
+    "logout":"🚪 Abmelden",
+    "search_name":"Nach Name suchen",
+    "all_years":"-- Alle Jahre --",
+    "filter":"🔍 Filtern",
+    "add_user":"➕ Neuen Benutzer hinzufügen",
+    "username":"Benutzername",
+    "password":"Passwort",
+    "worker":"👷 Arbeiter",
+    "supervisor":"Aufseher",
+    "admin":"👨‍💼 Admin",
+    "add":"➕ Hinzufügen",
+    "role":"Rolle",
+    "created_at":"Erstellt am",
+    "edit":"Bearbeiten",
+    "delete":"Löschen",
+    "reset_password":"Passwort zurücksetzen",
+    "edit_user":"Benutzer bearbeiten",
+    "new_password":"Neues Passwort (optional)",
+    "save":"💾 Speichern",
+    "cancel":"❌ Abbrechen"
+  },
+  "sr": {
+    "title":"Upravljanje korisnicima",
+    "dark_mode":"🌙 Tamni način",
+    "dashboard":"🏠 Kontrolna tabla",
+    "logout":"🚪 Odjava",
+    "search_name":"Pretraži po imenu",
+    "all_years":"-- Svi godini --",
+    "filter":"🔍 Filtriraj",
+    "add_user":"➕ Dodaj novog korisnika",
+    "username":"Korisničko ime",
+    "password":"Lozinka",
+    "worker":"👷 Radnik",
+    "supervisor":"Nadzornik",
+    "admin":"👨‍💼 Admin",
+    "add":"➕ Dodaj",
+    "role":"Uloga",
+    "created_at":"Kreirano",
+    "edit":"Izmeni",
+    "delete":"Obriši",
+    "reset_password":"Resetuj lozinku",
+    "edit_user":"Izmeni korisnika",
+    "new_password":"Nova lozinka (opcionalno)",
+    "save":"💾 Sačuvaj",
+    "cancel":"❌ Otkaži"
+  }
+};
+
+// 🌍 تطبيق الترجمة فورياً
+function translatePage(lang){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    if(translations[lang] && translations[lang][key]) el.innerHTML = translations[lang][key];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    const key = el.getAttribute('data-i18n-placeholder');
+    if(translations[lang] && translations[lang][key]) el.placeholder = translations[lang][key];
+  });
+}
+
+// 🌍 تغيير اللغة عند اختيار المستخدم
+document.getElementById('lang-select').addEventListener('change', function(){
+  translatePage(this.value);
+});
+
+// 🌍 تهيئة الصفحة باللغة الافتراضية
+translatePage('en');
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول بالوجه - Fasogips</title>
+<style>
+body { font-family:"Cairo",sans-serif; background:linear-gradient(135deg,#4e54c8,#8f94fb); display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; padding:0; }
+.container { background:white; padding:20px; border-radius:20px; max-width:400px; width:100%; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,0.25); }
+select,input,button { width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid #ddd; font-size:15px; }
+button { background:linear-gradient(45deg,#4e54c8,#8f94fb); color:white; border:none; cursor:pointer; font-weight:bold; transition:0.3s; }
+button:hover { transform:scale(1.05); box-shadow:0 5px 15px rgba(0,0,0,0.2); }
+video { border-radius:10px; margin-top:10px; max-width:100%; }
+h2 { margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>تسجيل الدخول بالوجه</h2>
+  <p>اختر اسم المستخدم ثم اضغط على زر تسجيل الدخول بالوجه</p>
+  
+  <select id="user_select">
+    <option value="">-- اختر المستخدم --</option>
+    {% for user in users %}
+      <option value="{{ user.id }}">{{ user.username }}</option>
+    {% endfor %}
+  </select>
+
+  <video id="video" width="320" height="240" autoplay muted style="display:none;"></video>
+  <button id="startCamBtn">فتح الكاميرا</button>
+  <button id="faceLoginBtn" style="margin-top:10px; display:none;">تسجيل الدخول بالوجه</button>
+
+  <hr>
+  <h3>تسجيل دخول عادي</h3>
+  <form method="POST">
+    <input type="hidden" name="form_type" value="login">
+    <input type="text" name="username" placeholder="اسم المستخدم" required>
+    <input type="password" name="password" placeholder="كلمة المرور" required>
+    <button type="submit">دخول</button>
+  </form>
+</div>
+
+<script>
+const userSelect = document.getElementById('user_select');
+const video = document.getElementById('video');
+const startCamBtn = document.getElementById('startCamBtn');
+const faceLoginBtn = document.getElementById('faceLoginBtn');
+let stream = null;
+
+startCamBtn.onclick = async () => {
+    if(userSelect.value===""){ alert("اختر المستخدم أولاً"); return; }
+    if(!stream){
+        stream = await navigator.mediaDevices.getUserMedia({video:true});
+        video.srcObject = stream;
+    }
+    video.style.display="block";
+    faceLoginBtn.style.display="block";
+};
+
+faceLoginBtn.onclick = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+    const imageData = canvas.toDataURL('image/png');
+
+    const res = await fetch('/face_login',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({user_id:userSelect.value, image:imageData})
+    });
+    const data = await res.json();
+    if(data.success){ window.location.href = data.redirect_url; }
+    else { alert(data.message); }
+};
+</script>
+</body>
+</html>

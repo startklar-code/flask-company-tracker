@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جهات الاتصال - Fasogips</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body.dark { background: #1f1f2e; color: #f1f1f1; }
+body.dark .card, body.dark table { background: #2c2c3c; color: #fff; }
+
+/* ===== الهيدر ===== */
+header {
+  background: linear-gradient(135deg,#6a11cb,#2575fc);
+  padding: 12px;
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+header img { width: 60px; height: 60px; }
+header .flags-box img { width: 30px; height: 20px; cursor: pointer; border-radius: 4px; transition: transform 0.2s; }
+header .flags-box img:hover { transform: scale(1.1); }
+header .control-buttons button, header .control-buttons a { font-weight: bold; border-radius: 30px; padding: 6px 16px; border: none; color: #fff; transition: 0.3s; }
+header .btn-exit { background: linear-gradient(45deg,#ff416c,#ff4b2b); }
+header .btn-night { background: linear-gradient(45deg,#283c86,#45a247); }
+header .btn-back { background: linear-gradient(45deg,#36d1dc,#5b86e5); }
+header h3 { margin-top: 8px; text-align: center; }
+
+/* جدول */
+table { border-radius: 12px; overflow: hidden; }
+thead { background: linear-gradient(90deg,#4e54c8,#8f94fb); color: #fff; }
+tbody tr:hover { background: rgba(100,149,237,0.15); transition: 0.3s; }
+
+/* زر الإضافة */
+.btn-add {
+  background: linear-gradient(45deg, #007bff, #0056b3);
+  color: #fff;
+  border: none;
+  font-weight: bold;
+  border-radius: 30px;
+  padding: 8px 18px;
+  transition: all 0.3s ease;
+}
+.btn-add:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+/* Responsive */
+@media (max-width: 576px) {
+  header h3 { font-size: 16px; }
+  header img { width: 50px; height: 50px; }
+  header .flags-box img { width: 25px; height: 18px; }
+  header .control-buttons button, header .control-buttons a { font-size: 14px; padding: 5px 10px; }
+}
+</style>
+</head>
+<body class="dark">
+
+<!-- الهيدر -->
+<header class="text-white shadow-sm position-relative p-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <!-- الشعار -->
+    <img src="{{ url_for('static', filename='icon-192.png') }}" class="rounded-circle shadow" alt="Logo">
+
+    <!-- أعلام الدول -->
+    <div class="d-flex gap-1 flex-wrap justify-content-center flags-box mb-2 mb-md-0">
+      <img src="https://flagcdn.com/w40/ch.png" alt="سويسرا">
+      <img src="https://flagcdn.com/w40/gb.png" alt="إنجلترا">
+      <img src="https://flagcdn.com/w40/fr.png" alt="فرنسا">
+      <img src="https://flagcdn.com/w40/de.png" alt="ألمانيا">
+      <img src="https://flagcdn.com/w40/rs.png" alt="صربيا">
+      <img src="https://flagcdn.com/w40/mk.png" alt="مقدونيا">
+      <img src="https://flagcdn.com/w40/xk.png" alt="كوسوفو">
+      <img src="https://flagcdn.com/w40/iq.png" alt="العراق">
+      <img src="https://flagcdn.com/w40/ly.png" alt="ليبيا">
+      <img src="https://flagcdn.com/w40/lk.png" alt="سيريلانكا">
+      <img src="https://flagcdn.com/w40/me.png" alt="الجبل الأسود">
+      <img src="https://flagcdn.com/w40/ro.png" alt="رومانيا">
+      <img src="https://flagcdn.com/w40/ba.png" alt="البوسنة">
+      <img src="https://flagcdn.com/w40/hr.png" alt="كرواتيا">
+      <img src="https://flagcdn.com/w40/al.png" alt="ألبانيا">
+    </div>
+
+    <!-- Google Translate -->
+    <div id="google_translate_element" class="mb-2 mb-md-0"></div>
+  </div>
+
+  <h3 id="title-text" class="mt-2">📧 إدارة جهات الاتصال</h3>
+
+  <!-- أزرار التحكم -->
+  <div class="control-buttons d-flex justify-content-center gap-2 flex-wrap mt-2">
+    <button id="toggle-theme" class="btn-night"><i class="fa-solid fa-moon"></i></button>
+    <a href="{{ url_for('index') }}" class="btn-back">🔙 عودة</a>
+    <a href="{{ url_for('logout') }}" class="btn-exit">🚪 خروج</a>
+  </div>
+</header>
+
+<!-- المحتوى -->
+<div class="container my-4">
+  <!-- إضافة إيميل جديد -->
+  <div class="card shadow-lg p-4 mb-4">
+    <form action="{{ url_for('emails') }}" method="post" class="row g-3">
+      <div class="col-md-4"><label class="form-label">الاسم</label><input type="text" name="name" class="form-control" required></div>
+      <div class="col-md-4"><label class="form-label">رقم الهاتف</label><input type="text" name="phone" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label">الإيميل</label><input type="email" name="email" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label">الوظيفة</label><input type="text" name="job" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label">العنوان</label><input type="text" name="address" class="form-control"></div>
+      <div class="col-12"><label class="form-label">ملاحظات</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+      <div class="col-12 text-center"><button type="submit" class="btn-add"><i class="fa-solid fa-plus"></i> إضافة</button></div>
+    </form>
+  </div>
+
+  <!-- جدول الإيميلات -->
+  <div class="card shadow-lg p-3">
+    <table class="table table-bordered table-hover text-center align-middle">
+      <thead>
+        <tr>
+          <th>الاسم</th>
+          <th>رقم الهاتف</th>
+          <th>الإيميل</th>
+          <th>الوظيفة</th>
+          <th>العنوان</th>
+          <th>ملاحظات</th>
+          <th>⚙️ إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for email in emails %}
+        <tr>
+          <td>{{ email[1] }}</td>
+          <td>{{ email[2] }}</td>
+          <td>{{ email[3] }}</td>
+          <td>{{ email[4] }}</td>
+          <td>{{ email[5] }}</td>
+          <td>{{ email[6] }}</td>
+          <td>
+            <a href="{{ url_for('edit_email', id=email[0]) }}" class="btn btn-warning btn-sm"><i class="fa-solid fa-pen"></i></a>
+            <a href="{{ url_for('delete_email', id=email[0]) }}" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- الوضع الليلي -->
+<script>
+document.getElementById('toggle-theme').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  document.getElementById('toggle-theme').innerHTML = document.body.classList.contains('dark') ?
+    '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
+});
+</script>
+
+<!-- Google Translate -->
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'ar',
+    includedLanguages: 'ar,en,fr,it,de,sr,mk,sq,si,me,ro,bs,hr',
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+  }, 'google_translate_element');
+}
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>

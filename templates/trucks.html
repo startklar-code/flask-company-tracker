@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>🚛 إدارة الشاحنات</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; background-color: #f2f2f2; }
+.dark { background-color: #1c1c1c; color: #fff; }
+header h1 { text-align: center; margin-bottom: 20px; }
+button, .btn { padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer; }
+.btn-edit { background-color: #4CAF50; color: white; }
+.btn-delete { background-color: #f44336; color: white; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+table, th, td { border: 1px solid #ddd; }
+th, td { padding: 8px; text-align: center; }
+th { background-color: #4CAF50; color: white; }
+.dark table, .dark th, .dark td { border-color: #555; }
+.dark th { background-color: #222; }
+.dashboard-buttons { display: flex; justify-content: space-between; margin-bottom: 15px; }
+form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+form input { padding: 5px; flex: 1; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>🚛 إدارة الشاحنات</h1>
+</header>
+
+<div class="dashboard-buttons">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-edit"><i class="fa-solid fa-arrow-left"></i> العودة للإدارة</a>
+    <a href="{{ url_for('logout') }}" class="btn btn-delete"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</a>
+</div>
+
+<button id="toggle-theme" class="btn"><i class="fa-solid fa-moon"></i> تبديل الوضع الليلي</button>
+
+<!-- Google Translate -->
+<div id="google_translate_element" style="margin-top:10px;"></div>
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'ar',
+    includedLanguages: 'ar,en,fr,it,de,sr,mk,sq,si,me,ro,bs,hr',
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+  }, 'google_translate_element');
+}
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+<hr>
+
+<h2>⛽ قسم الوقود</h2>
+<form method="POST" action="{{ url_for('add_fuel') }}">
+    <input type="text" name="worker_name" placeholder="اسم العامل" required>
+    <input type="text" name="truck_name" placeholder="اسم الشاحنة" required>
+    <input type="text" name="truck_number" placeholder="رقم الشاحنة" required>
+    <input type="text" name="plate_number" placeholder="رقم اللوحة" required>
+    <input type="text" name="visa_number" placeholder="رقم الفيزاء" required>
+    <input type="date" name="date" required>
+    <input type="number" name="fuel_qty" placeholder="كمية الوقود" required>
+    <input type="number" name="amount" placeholder="المبلغ" required>
+    <input type="number" name="km" placeholder="الكيلومتر" required>
+    <button type="submit" class="btn btn-edit"><i class="fa-solid fa-plus"></i> إضافة</button>
+</form>
+
+<table>
+<thead>
+<tr>
+<th>اسم العامل</th><th>اسم الشاحنة</th><th>رقم الشاحنة</th><th>رقم اللوحة</th><th>رقم الفيزاء</th>
+<th>التاريخ</th><th>كمية الوقود</th><th>المبلغ</th><th>الكيلومتر</th><th>تعديل</th><th>حذف</th>
+</tr>
+</thead>
+<tbody>
+{% for row in fuel_records %}
+<tr>
+<td>{{ row.worker_name }}</td><td>{{ row.truck_name }}</td><td>{{ row.truck_number }}</td><td>{{ row.plate_number }}</td><td>{{ row.visa_number }}</td>
+<td>{{ row.date }}</td><td>{{ row.fuel_qty }}</td><td>{{ row.amount }}</td><td>{{ row.km }}</td>
+<td><a href="{{ url_for('edit_fuel', id=row.id) }}" class="btn btn-edit"><i class="fa-solid fa-pen"></i></a></td>
+<td><a href="{{ url_for('delete_fuel', id=row.id) }}" class="btn btn-delete" onclick="return confirm('هل أنت متأكد من الحذف؟')"><i class="fa-solid fa-trash"></i></a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+<hr>
+
+<h2>🛠 قسم الصرفيس</h2>
+<form method="POST" action="{{ url_for('add_service') }}">
+    <input type="text" name="truck_name" placeholder="اسم الشاحنة" required>
+    <input type="date" name="last_service" required>
+    <input type="date" name="next_control" required>
+    <input type="text" name="brakes" placeholder="الفرامل">
+    <input type="text" name="oil" placeholder="الزيت">
+    <input type="text" name="tires" placeholder="الإطارات">
+    <input type="text" name="body" placeholder="البادي الخارجي">
+    <input type="text" name="highway_card" placeholder="كرت الطريق السريع">
+    <input type="text" name="notes" placeholder="ملاحظات">
+    <button type="submit" class="btn btn-edit"><i class="fa-solid fa-plus"></i> إضافة</button>
+</form>
+
+<table>
+<thead>
+<tr>
+<th>اسم الشاحنة</th><th>آخر سرفيس</th><th>تاريخ الكنترول القادم</th><th>الفرامل</th><th>الزيت</th>
+<th>الإطارات</th><th>البادي الخارجي</th><th>كرت الطريق السريع</th><th>ملاحظات</th><th>تعديل</th><th>حذف</th>
+</tr>
+</thead>
+<tbody>
+{% for row in service_records %}
+<tr>
+<td>{{ row.truck_name }}</td><td>{{ row.last_service }}</td><td>{{ row.next_control }}</td><td>{{ row.brakes }}</td><td>{{ row.oil }}</td>
+<td>{{ row.tires }}</td><td>{{ row.body }}</td><td>{{ row.highway_card }}</td><td>{{ row.notes }}</td>
+<td><a href="{{ url_for('edit_service', id=row.id) }}" class="btn btn-edit"><i class="fa-solid fa-pen"></i></a></td>
+<td><a href="{{ url_for('delete_service', id=row.id) }}" class="btn btn-delete" onclick="return confirm('هل أنت متأكد من الحذف؟')"><i class="fa-solid fa-trash"></i></a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+<script>
+document.getElementById('toggle-theme').addEventListener('click', ()=>{
+    document.body.classList.toggle('dark');
+});
+</script>
+
+</body>
+</html>

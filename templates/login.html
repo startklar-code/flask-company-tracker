@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول - Fasogips</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:"Cairo",sans-serif;
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#eaf0ff 40%,#6a11cb 100%);
+  transition:background 0.6s, color 0.6s;
+}
+.container{
+  background:rgba(159, 158, 236, 0.95);
+  backdrop-filter:blur(10px);
+  padding:25px 20px;
+  border-radius:20px;
+  width:100%;
+  max-width:400px;
+  text-align:center;
+  box-shadow:0 10px 35px rgba(0,0,0,0.25);
+  animation:fadeUp .8s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+
+.logo-box img{height:80px;width:80px;border-radius:20%;margin-bottom:10px;}
+
+.flags-box{margin:10px auto 20px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+.flags-box img{width:32px;height:22px;cursor:pointer;border-radius:4px;transition:.3s;}
+.flags-box img:hover{transform:scale(1.15);}
+
+.welcome{font-size:20px;font-weight:700;margin-bottom:8px;color:#333;}
+.sub-text{font-size:14px;margin-bottom:18px;color:#555;}
+
+.container input{
+  width:100%;padding:11px 12px;margin:8px 0;
+  border:none;border-radius:10px;font-size:14px;background:#fff;
+}
+.password-wrapper{position:relative;}
+.toggle-password{position:absolute;top:50%;left:12px;transform:translateY(-50%);cursor:pointer;font-size:16px;color:#555;}
+
+.container button{
+  width:100%;padding:12px;margin-top:10px;
+  border:none;border-radius:10px;
+  background:linear-gradient(45deg,#6a11cb,#2575fc);
+  color:#fff;font-size:15px;font-weight:bold;
+  cursor:pointer;transition:.3s;
+}
+.container button:hover{transform:scale(1.03);box-shadow:0 6px 15px rgba(0,0,0,0.25);}
+
+/* DARK MODE */
+body.dark{background:linear-gradient(180deg,#2c2c2c 40%,#1b1b1b 100%);color:#eee;}
+body.dark .container{background:rgba(40,40,50,0.9);color:#eee;}
+body.dark .welcome{color:#ffd369;}
+body.dark .sub-text{color:#ccc;}
+body.dark .container input{background:rgba(255,255,255,0.1);color:#fff;}
+body.dark .container button{background:linear-gradient(45deg,#ff8800,#ffbb33);}
+body.dark .toggle-password{color:#ddd;}
+
+.night-toggle{position:absolute;top:15px;left:15px;background:rgba(0,0,0,0.1);padding:6px 10px;border-radius:10px;cursor:pointer;color:#333;font-size:14px;}
+body.dark .night-toggle{background:rgba(255,255,255,0.1);color:#fff;}
+.fade-text {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+body.dark .dark-toggle{color:#ddd}
+
+@media(max-width:480px){
+  .container{padding:25px 15px}
+  .welcome{font-size:18px}
+  .sub-text{font-size:13px}
+}
+.fade-text.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+</style>
+</head>
+<body>
+
+<div class="night-toggle" onclick="toggleDark()">🌙 الوضع الليلي</div>
+
+<div class="container">
+  <div class="logo-box">
+    <img src="{{ url_for('static', filename='icon-192.png') }}" alt="Logo">
+  </div>
+
+  <!-- FLAGS -->
+  <div class="flags-box">
+    <img src="https://flagcdn.com/w40/de.png" alt="DE" onclick="setLang('de')">
+    <img src="https://flagcdn.com/w40/sa.png" alt="AR" onclick="setLang('ar')">
+    <img src="https://flagcdn.com/w40/gb.png" alt="EN" onclick="setLang('en')">
+    <img src="https://flagcdn.com/w40/fr.png" alt="FR" onclick="setLang('fr')">
+    <img src="https://flagcdn.com/w40/it.png" alt="IT" onclick="setLang('it')">
+    <img src="https://flagcdn.com/w40/rs.png" alt="SR" onclick="setLang('sr')">
+    <img src="https://flagcdn.com/w40/mk.png" alt="MK" onclick="setLang('mk')">
+    <img src="https://flagcdn.com/w40/al.png" alt="AL" onclick="setLang('sq')">
+    <img src="https://flagcdn.com/w40/ba.png" alt="BA" onclick="setLang('bs')">
+    <img src="https://flagcdn.com/w40/hr.png" alt="HR" onclick="setLang('hr')">
+    <img src="https://flagcdn.com/w40/ro.png" alt="RO" onclick="setLang('ro')">
+    <img src="https://flagcdn.com/w40/me.png" alt="ME" onclick="setLang('me')">
+    <img src="https://flagcdn.com/w40/iq.png" alt="IQ" onclick="setLang('ar')">
+    <img src="https://flagcdn.com/w40/ly.png" alt="LY" onclick="setLang('ar')">
+    <img src="https://flagcdn.com/w40/lk.png" alt="SI" onclick="setLang('si')">
+    <img src="https://flagcdn.com/w40/ch.png" alt="CH" onclick="setLang('de')">
+  </div>
+
+  <p class="welcome" id="welcome-text"></p>
+  <p class="sub-text" id="sub-text"></p>
+
+  <form method="POST" action="/" id="login-form">
+    <input type="hidden" name="form_type" value="login">
+    <input type="text" id="username" name="username" required>
+    <div class="password-wrapper">
+      <input type="password" id="login-password" name="password" required>
+      <span class="toggle-password" onclick="togglePassword('login-password', this)">👁️</span>
+    </div>
+    <button type="submit" id="login-button"></button>
+  </form>
+</div>
+<!-- Dark Mode Toggle -->
+  <div class="dark-toggle" onclick="toggleDark()">🌓 تبديل الوضع الليلي</div>
+</div>
+<script>
+const translations = {
+  ar:{welcome:"👋 مرحباً بك في Fasogips",sub:"يرجى تسجيل الدخول للوصول إلى لوحة التحكم الخاصة بك",username:"اسم المستخدم",password:"كلمة المرور",login:"🚀 دخول"},
+  en:{welcome:"👋 Welcome to Fasogips",sub:"Please log in to access your dashboard",username:"Username",password:"Password",login:"🚀 Login"},
+  de:{welcome:"👋 Willkommen bei Fasogips",sub:"Bitte melden Sie sich an, um auf Ihr Dashboard zuzugreifen",username:"Benutzername",password:"Passwort",login:"🚀 Anmelden"},
+  fr:{welcome:"👋 Bienvenue sur Fasogips",sub:"Veuillez vous connecter pour accéder à votre tableau de bord",username:"Nom d'utilisateur",password:"Mot de passe",login:"🚀 Connexion"},
+  it:{welcome:"👋 Benvenuto su Fasogips",sub:"Accedi per accedere alla tua dashboard",username:"Nome utente",password:"Password",login:"🚀 Accedi"},
+  sr:{welcome:"👋 Dobrodošli u Fasogips",sub:"Prijavite se da biste pristupili svojoj kontrolnoj tabli",username:"Korisničko ime",password:"Lozinka",login:"🚀 Prijava"},
+  mk:{welcome:"👋 Добредојдовте во Fasogips",sub:"Најавете се за да пристапите до вашата контролна табла",username:"Корисничко име",password:"Лозинка",login:"🚀 Најави се"},
+  sq:{welcome:"👋 Mirësevini në Fasogips",sub:"Ju lutemi identifikohuni për të hyrë në panelin tuaj",username:"Përdoruesi",password:"Fjalëkalimi",login:"🚀 Hyr"},
+  bs:{welcome:"👋 Dobrodošli u Fasogips",sub:"Prijavite se da biste pristupili svojoj kontrolnoj tabli",username:"Korisničko ime",password:"Lozinka",login:"🚀 Prijava"},
+  hr:{welcome:"👋 Dobrodošli u Fasogips",sub:"Prijavite se za pristup nadzornoj ploči",username:"Korisničko ime",password:"Lozinka",login:"🚀 Prijava"},
+  ro:{welcome:"👋 Bine ai venit la Fasogips",sub:"Te rugăm să te autentifici pentru a accesa tabloul de bord",username:"Nume utilizator",password:"Parolă",login:"🚀 Autentificare"},
+  me:{welcome:"👋 Dobrodošli u Fasogips",sub:"Prijavite se da biste pristupili svojoj kontrolnoj tabli",username:"Korisničko ime",password:"Lozinka",login:"🚀 Prijava"},
+  si:{welcome:"👋 Fasogips වෙත සාදරයෙන් පිළිගනිමු",sub:"ඔබේ පුවරු වෙත ප්‍රවේශ වීමට කරුණාකර පිවිසෙන්න",username:"පරිශීලක නාමය",password:"මුරපදය",login:"🚀 පිවිසෙන්න"}
+};
+
+function setLang(lang){
+  const t=translations[lang]||translations["en"];
+  document.getElementById("welcome-text").innerText=t.welcome;
+  document.getElementById("sub-text").innerText=t.sub;
+  document.getElementById("username").placeholder=t.username;
+  document.getElementById("login-password").placeholder=t.password;
+  document.getElementById("login-button").innerText=t.login;
+}
+function togglePassword(inputId,el){
+  const input=document.getElementById(inputId);
+  if(input.type==="password"){input.type="text";el.textContent="🙈";}
+  else{input.type="password";el.textContent="👁️";}
+}
+function toggleDark(){document.body.classList.toggle('dark');}
+
+// افتراضياً يبدأ بالألمانية
+window.onload=()=>{
+  document.getElementById("welcome-text").classList.add("fade-text","show");
+  document.getElementById("sub-text").classList.add("fade-text","show");
+  setLang('de');
+}
+</script>
+</body>
+</html>

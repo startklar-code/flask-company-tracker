@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>📋 Workers Summary</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- DataTables -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
+
+  <style>
+    body {
+      font-family: "Cairo", sans-serif;
+      background: #f4f6f9;
+      padding: 15px;
+      transition: background 0.3s, color 0.3s;
+    }
+    .card-ui {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    th {
+      background: linear-gradient(90deg, #0d6efd, #6610f2);
+      color: #fff !important;
+      font-weight: 700;
+    }
+    td.duplicate {
+      background: #ffe5e5 !important;
+      color: #b91c1c !important;
+      font-weight: 700;
+    }
+    .dark-mode {
+      background: #181a1b;
+      color: #e4e6eb;
+    }
+    .dark-mode .card-ui {
+      background: #242526;
+      color: #e4e6eb;
+    }
+    .dark-mode table {
+      color: #e4e6eb;
+    }
+    .dark-mode th {
+      background: linear-gradient(90deg, #6610f2, #0d6efd) !important;
+    }
+    .btn-action {
+      padding: 4px 8px;
+      font-size: 13px;
+      border-radius: 6px;
+    }
+    .btn-delete { background: #dc3545; color: #fff; }
+    .btn-delete:hover { background: #bb2d3b; }
+  </style>
+</head>
+<body>
+
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>📋 Workers Summary</h3>
+    <div class="d-flex gap-2">
+      <div id="google_translate_element"></div>
+      <button id="toggleDark" class="btn btn-sm btn-dark">
+        🌙 Toggle Dark Mode
+      </button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm">
+        ⬅️ Back to Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card-ui filters row g-2 mb-3">
+    <div class="col-md-4">
+      <select id="filterName" class="form-select">
+        <option value="">👷‍♂️ All Workers</option>
+        {% for w in workers|groupby("name") %}
+          <option value="{{ w.grouper }}">{{ w.grouper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <select id="filterMonth" class="form-select">
+        <option value="">📅 All Months</option>
+        {% for m in range(1,13) %}
+          <option value="{{'%02d' % m}}">{{'%02d' % m}}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <input type="text" id="searchBox" class="form-control" placeholder="🔍 Search...">
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card-ui">
+    <div class="table-responsive">
+      <table id="workersTable" class="table table-bordered table-striped text-center align-middle w-100">
+        <thead>
+          <tr>
+            <th>👷‍♂️ Worker Name</th>
+            <th>🏗️ Project</th>
+            <th>📅 Date</th>
+            <th>⏱️ Hours</th>
+            <th>📝 Notes</th>
+            <th>⚙️ Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for worker in workers %}
+          <tr>
+            <td>{{ worker.name }}</td>
+            <td>{{ worker.project_name }}</td>
+            <td class="date-cell" data-date="{{ worker.work_date }}">{{ worker.work_date }}</td>
+            <td>{{ worker.hours_worked }}</td>
+            <td>{{ worker.notes }}</td>
+            <td>
+              <a href="{{ url_for('delete_work_summary', work_id=worker.id) }}" class="btn btn-sm btn-action btn-delete"
+                 onclick="return confirm('⚠️ Are you sure you want to delete?');">
+                <i class="fa fa-trash"></i> Delete
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
+
+<script>
+  // Google Translate
+  function googleTranslateElementInit() {
+    new google.translate.TranslateElement({
+      pageLanguage: 'en',
+      includedLanguages: 'ar,en,fr,it,de,sr,mk,sq,si,me,ro,bs,hr',
+      layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+    }, 'google_translate_element');
+  }
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+<script>
+$(document).ready(function () {
+  const table = $('#workersTable').DataTable({
+    pageLength: 25,
+    order: [],
+    dom: 'Bfrtip',
+    buttons: [
+      { extend: 'excelHtml5', text: '📊 Excel', className: 'btn btn-success btn-sm' },
+      { extend: 'pdfHtml5', text: '📄 PDF', className: 'btn btn-danger btn-sm' },
+      { extend: 'print', text: '🖨️ Print', className: 'btn btn-secondary btn-sm' }
+    ]
+  });
+
+  // Filter by Name
+  $('#filterName').on('change', function () { table.column(0).search(this.value).draw(); });
+
+  // Filter by Month
+  $('#filterMonth').on('change', function () {
+    const val = this.value;
+    table.column(2).search(val ? `-${val}-` : '', true, false).draw();
+  });
+
+  // Free Search
+  $('#searchBox').on('keyup', function () { table.search(this.value).draw(); });
+
+  // Highlight duplicate dates
+  const datesByUser = {};
+  $('#workersTable tbody tr').each(function () {
+    const name = $(this).find('td').eq(0).text().trim();
+    const date = $(this).find('.date-cell').data('date');
+    const key = name + "_" + date;
+    if (!datesByUser[key]) datesByUser[key] = [];
+    datesByUser[key].push(this);
+  });
+  Object.values(datesByUser).forEach(rows => {
+    if (rows.length > 1) rows.forEach(r => $(r).find('.date-cell').addClass('duplicate').append(' ⚠️'));
+  });
+
+  // Dark Mode toggle
+  $('#toggleDark').on('click', function () { $('body').toggleClass('dark-mode'); });
+});
+</script>
+
+</body>
+</html>

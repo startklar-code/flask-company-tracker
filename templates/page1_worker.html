@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<title>Worker Dashboard - Fasogips</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<style>
+/* --y-------- General ---------- */
+body { margin:0; font-family: Arial, sans-serif; }
+body.dark { background:#1f1f2e; color:#f1f1f1; }
+body.dark .card, body.dark table { background:#2c2c3c; color:#fff; }
+a { text-decoration:none; }
+
+/* ---------- Header ---------- */
+header { background:linear-gradient(135deg,#6a11cb,#2575fc); padding:12px; border-radius:0 0 20px 20px; box-shadow:0 4px 10px rgba(0,0,0,0.3); }
+.header-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.header-top h3 { margin:0; color:#fff; font-size:1.1rem; text-align:right; }
+.header-right { display:flex; align-items:center; gap:10px; }
+
+/* ---------- Control Buttons ---------- */
+.control-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:10px; }
+.btn-gradient { color:#fff !important; border:none; font-weight:bold; border-radius:25px; padding:6px 12px; font-size:0.9rem; transition: all 0.3s ease; }
+.btn-gradient:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,0.2); }
+.btn-exit { background:linear-gradient(45deg,#ff416c,#ff4b2b); }
+.btn-night { background:linear-gradient(45deg,#283c86,#45a247); }
+.btn-add { background:linear-gradient(45deg,#36d1dc,#5b86e5); }
+.btn-excel { background:linear-gradient(45deg,#11998e,#38ef7d); }
+.btn-password { background:linear-gradient(45deg,#ff7e5f,#feb47b); }
+
+/* ---------- Table ---------- */
+.table-responsive { overflow-x:auto; }
+table { border-radius:12px; overflow:hidden; min-width:800px; }
+thead { background:linear-gradient(90deg,#4e54c8,#8f94fb); color:#fff; font-size:0.9rem; }
+tbody tr:hover { background:rgba(100,149,237,0.12); transition:0.3s; }
+
+/* ساعات العمل ألوان */
+.hours-high { color:#28a745 !important; font-weight:800; }
+.hours-low { color:#dc3545 !important; font-weight:800; }
+.hours-normal { color:#000 !important; font-weight:800; }
+body.dark .hours-normal { color:#fff !important; }
+
+/* الساعات الإضافية */
+.extra-yes { color:#28a745 !important; font-weight:800; }
+.extra-no { color:#6c757d !important; font-style:italic; }
+
+/* Extra hours readonly input */
+#form_extra_hours[readonly] { background:rgba(255,255,255,0.9); cursor:not-allowed; }
+body.dark #form_extra_hours[readonly] { background:rgba(255,255,255,0.05); color:#fff; }
+
+/* Modal custom */
+.modal-backdrop.show { opacity:0.5; }
+/* Modal inputs dark mode */
+body.dark .modal-content input,
+body.dark .modal-content textarea {
+    background-color: #2c2c3c; /* نفس لون البطاقة الداكنة */
+    color: #fff;               /* لون الكتابة أبيض */
+    border: 1px solid #555;    /* لتوضيح الحواف */
+}
+
+/* زر حفظ وإغلاق في الداكن */
+body.dark .modal-content .btn-primary {
+    background: linear-gradient(45deg,#36d1dc,#5b86e5);
+    border: none;
+    color: #fff;
+}
+
+body.dark .modal-content .btn-secondary {
+    background: #555;
+    border: none;
+    color: #fff;
+}
+/* Modal labels dark mode */
+body.dark .modal-content label {
+    color: #000;  /* لون أبيض للنصوص في الوضع الداكن */
+}
+
+/* Optional: placeholder النصوص داخل الحقول */
+body.dark .modal-content input::placeholder {
+    color: #ccc;  /* لون رمادي فاتح للـ placeholder */
+}
+#calendarContainer {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+#calendarContainer .border {
+  transition: transform 0.2s;
+  cursor: default;
+}
+
+#calendarContainer .border:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+/* === Month Modal Calendar === */
+#calendarContainer {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr); /* 7 أيام الأسبوع */
+  gap: 8px;
+  max-height: 450px;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+/* بطاقة كل يوم */
+#calendarContainer .day-card {
+  background: #f8f9fa;
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 10px;
+  padding: 12px 6px;
+  text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  font-size: 0.9rem;
+}
+
+/* عند وجود ساعات */
+#calendarContainer .day-card.has-hours {
+  background: #d1e7dd;  /* أخضر فاتح */
+  border-color: #a3cfbb;
+  font-weight: bold;
+}
+
+/* عند تمرير الماوس */
+#calendarContainer .day-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* رقم اليوم */
+#calendarContainer .day-number {
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 5px;
+  color: #333;
+}
+
+/* الساعات */
+#calendarContainer .day-hours {
+  font-size: 0.85rem;
+  color: #000;
+}
+
+/* الداكن */
+body.dark #calendarContainer .day-card {
+  background: #a4a4c7;
+  border-color: #444;
+  color: #fff;
+}
+
+body.dark #calendarContainer .day-card.has-hours {
+  background: #75e39f;  /* أخضر غامق */
+  border-color: #4caf50;
+  color: #435018a8;
+}
+/* مجموع الساعات */
+#monthTotal {
+  margin-top: 20px;
+  font-weight: bold;
+  font-size: 18px;
+  text-align: center;
+  color: #000 !important; /* أسود واضح */
+}
+/* ========== Monthly Work Hours Modal ========== */
+#monthWorkModal .modal-content {
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+
+#monthWorkModal .modal-header {
+  background: #0d6efd;
+  color: #fff;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+
+#monthWorkModal .modal-title {
+  font-weight: bold;
+  font-size: 18px;
+}
+
+#calendarContainer {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-top: 15px;
+}
+
+/* كل يوم */
+#calendarContainer .day-card {
+  background: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+#calendarContainer .day-card.has-hours {
+  background: #d1e7dd; /* أخضر فاتح */
+  border-color: #badbcc;
+}
+
+#calendarContainer .day-card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+/* رقم اليوم */
+#calendarContainer .day-number {
+  font-weight: bold;
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+/* ساعات العمل */
+#calendarContainer .day-hours {
+  font-size: 13px;
+  color: #333;
+}
+
+/* مجموع الساعات */
+#monthTotal {
+  margin-top: 20px;
+  font-weight: bold;
+  font-size: 18px;
+  text-align: center;
+  color: #000 !important; /* أسود واضح */
+}
+body.dark .hours-normal { color:#000 !important; }
+
+
+body {
+  background: #f9fbfd;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+/* الهيدر */
+header {
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  padding: 15px;
+  text-align: center;
+  color: white;
+  font-size: 1.4rem;
+  font-weight: bold;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* الحاوية */
+.container-worker {
+  max-width: 1000px;
+  margin: 20px auto;
+  padding: 10px;
+}
+
+/* الكارت لكل عمل */
+.work-card {
+  background: white;
+  border-radius: 15px;
+  padding: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+  transition: transform 0.2s ease;
+}
+.work-card:hover {
+  transform: translateY(-3px);
+}
+
+/* عنوان العمل */
+.work-card h5 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #1976d2;
+}
+
+/* التفاصيل */
+.work-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.work-details div {
+  background: #f3f6fa;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* الأزرار */
+.work-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+.btn-action {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.btn-edit {
+  background: #4cafef;
+  color: white;
+}
+.btn-edit:hover { background: #1976d2; }
+.btn-delete {
+  background: #f87171;
+  color: white;
+}
+.btn-delete:hover { background: #e11d48; }
+
+/* الموبايل */
+@media (max-width: 600px) {
+  .work-details {
+    grid-template-columns: 1fr 1fr;
+  }
+  .work-card {
+    padding: 12px;
+  }
+}
+body.dark .modal-content label {
+    color: #fff; 
+}
+
+
+
+
+
+
+
+</style>
+</head>
+<body class="dark">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <script>
+      document.addEventListener("DOMContentLoaded", function() {
+        {% for category, message in messages %}
+          Swal.fire({
+            icon: "{% if category == 'success' %}success{% elif category == 'warning' %}warning{% else %}error{% endif %}",
+            title: "Hinweis",
+            text: "{{ message }}",
+            confirmButtonText: "OK",
+            confirmButtonColor: "#3085d6",
+            width: "300px",
+            padding: "1em",
+            background: "#fefefe",
+          });
+        {% endfor %}
+      });
+    </script>
+  {% endif %}
+{% endwith %}
+
+  
+
+
+<!-- Header -->
+<header>
+  <div class="header-top">
+    <div class="header-right">
+      <img src="{{ url_for('static', filename='icon-192.png') }}" alt="Logo" style="width:50px; height:50px; border-radius:50%;">
+      <h3>👷 Welcome {{ username }} to Fasogips</h3>
+    </div>
+    <div>
+      <a href="{{ url_for('logout') }}" class="btn-gradient btn-exit">🚪 Logout</a>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="control-buttons">
+    <a href="{{ url_for('page1_leave') }}" class="btn-gradient btn-add" data-translate-key="Vacation">🏖️ Vacation</a>
+    <a href="#" class="btn-gradient btn-password" data-bs-toggle="modal" data-bs-target="#passwordModal" data-translate-key="Change Password">🔒 Change Password</a>
+    <a href="{{ url_for('export_excel') }}" class="btn-gradient btn-excel" data-translate-key="Save Excel">📊 Save Excel</a>
+  </div>
+
+  <!-- Language and Theme -->
+  <div class="d-flex justify-content-center gap-2 mt-2">
+    <select id="langSelect" class="form-select form-select-sm" style="max-width:120px;">
+      <option value="en">🌐 English</option>
+      <option value="ar">🇸🇦 Arabic</option>
+      <option value="fr">🇫🇷 French</option>
+      <option value="it">🇮🇹 Italian</option>
+      <option value="de">🇩🇪 German</option>
+      <option value="sr">🇷🇸 Serbian</option>
+      <option value="mk">🇲🇰 Macedonian</option>
+      <option value="sq">🇦🇱 Albanian</option>
+      <option value="si">🇱🇰 Sinhala</option>
+      <option value="me">🇲🇪 Montenegrin</option>
+      <option value="ro">🇷🇴 Romanian</option>
+      <option value="bs">🇧🇦 Bosnian</option>
+      <option value="hr">🇭🇷 Croatian</option>
+    </select>
+    <button id="toggle-theme" class="btn-gradient btn-night"><i class="fa-solid fa-circle-half-stroke fa-lg"></i></button>
+  </div>
+</header>
+<!-- Month Selector -->
+<div class="d-flex justify-content-start align-items-center mb-2 mt-2">
+  <label for="monthSelect" class="me-2 fw-bold">Select Month:</label>
+  <select id="monthSelect" class="form-select form-select-sm me-2" style="width:120px;">
+    <option value="1">January</option>
+    <option value="2">February</option>
+    <option value="3">March</option>
+    <option value="4">April</option>
+    <option value="5">May</option>
+    <option value="6">June</option>
+    <option value="7">July</option>
+    <option value="8">August</option>
+    <option value="9" selected>September</option>
+    <option value="10">October</option>
+    <option value="11">November</option>
+    <option value="12">December</option>
+  </select>
+  <button class="btn btn-primary btn-sm" id="showMonthModal">Show Month</button>
+</div>
+
+
+<!-- Content -->
+<div class="container my-3">
+  <!-- Form -->
+  <div class="card shadow-lg p-3">
+    <form action="{{ url_for('add_work') }}" method="post" class="row g-2" id="workForm">
+      <div class="col-md-6">
+        <label class="form-label" data-translate-key="Location">Location</label>
+        <input type="text" id="project_name" name="project_name" class="form-control" required>
+        <button type="button" id="locBtn" class="btn btn-outline-secondary">
+          <i class="fa-solid fa-location-dot"></i>
+        </button>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" data-translate-key="Project Code">Project Code</label>
+        <select name="project_code" id="project_code" class="form-control" required>
+         <option value="">--Projekt_code auswählen--</option>
+         {% for code in project_codes %}
+         <option value="{{ code['objekt'] }}">{{ code['objekt'] }}</option>
+         {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" data-translate-key="Date">Date</label>
+        <input type="date" name="work_date" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" data-translate-key="Hours Worked">Hours Worked</label>
+        <input type="number" min="0" step="0.01" name="hours_worked" id="hours_worked" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" data-translate-key="Extra Hours">Extra Hours</label>
+        <input type="text" id="form_extra_hours" class="form-control" readonly value="0">
+        <input type="hidden" name="extra_hours" id="hidden_extra_hours" value="0">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" data-translate-key="Work Type">Work Type</label>
+        <input list="workTypes" name="work_type" class="form-control" placeholder="Wählen Sie die Art der Arbeit" required>
+        <datalist id="workTypes">
+         {% for wt in work_types %}
+        <option value="{{ wt }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" data-translate-key="Car Number">Car Number</label>
+        <input type="text" name="car_number" class="form-control">
+      </div>
+      <div class="col-12">
+        <label class="form-label" data-translate-key="Notes">Notes</label>
+        <textarea name="notes" class="form-control" rows="2"></textarea>
+      </div>
+      <div class="col-12 text-center">
+        <button type="submit" class="btn-gradient btn-add" data-translate-key="Save"><i class="fa-solid fa-plus"></i> Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="card shadow-lg mt-3 p-2 table-responsive">
+    <table class="table table-bordered table-hover text-center align-middle">
+      <thead>
+        <tr>
+          <th data-translate-key="Location">📍 Location</th>
+          <th data-translate-key="Project Code"># Project Code</th>
+          <th data-translate-key="Date">📅 Date</th>
+          <th data-translate-key="Hours Worked">⏱️ Hours</th>
+          <th data-translate-key="Extra Hours">⏰ Extra</th>
+          <th data-translate-key="Work Type">👷 Work</th>
+          <th data-translate-key="Car Number">🚗 Car</th>
+          <th data-translate-key="Notes">📝 Notes</th>
+          <th data-translate-key="Actions">⚙️ Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td>{{ rec.project_name }}</td>
+          <td>{{ rec.project_code }}</td>
+          <td>{{ rec.work_date }}</td>
+          <td class="work-hours">{{ rec.hours_worked }}</td>
+          <td class="extra-hours">{% if rec.hours_worked|float>8 %}{{ (rec.hours_worked|float-8)|round(2) }}{% else %}0{% endif %}</td>
+          <td>{{ rec.work_type }}</td>
+          <td>{{ rec.car_number }}</td>
+          <td>{{ rec.notes }}</td>
+          <td>
+            <a href="{{ url_for('edit_work', work_id=rec.id) }}" class="btn btn-warning btn-sm"><i class="fa-solid fa-pen"></i></a>
+            <a href="{{ url_for('delete_work', work_id=rec.id) }}" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Password Modal -->
+<div class="modal fade" id="passwordModal" tabindex="-1" aria-labelledby="passwordModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form action="{{ url_for('change_password') }}" method="post" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="passwordModalLabel" data-translate-key="Change Password">Change Password</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" data-translate-key="Current Password">Current Password</label>
+          <input type="password" name="current_password" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" data-translate-key="New Password">New Password</label>
+          <input type="password" name="new_password" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" data-translate-key="Confirm Password">Confirm Password</label>
+          <input type="password" name="confirm_password" class="form-control" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-translate-key="Close">Close</button>
+        <button type="submit" class="btn btn-primary" data-translate-key="Save">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="modal fade" id="monthWorkModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Monthly Work Hours</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="calendarContainer" class="d-flex flex-wrap gap-2"></div>
+        <hr>
+        <div class="fw-bold text-end" id="monthTotal">Total Hours This Month: 0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Dark mode
+// مزامنة الأيقونة مع الوضع الحالي عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', () => {
+  const icon = document.getElementById('toggle-theme').querySelector('i');
+  if(document.body.classList.contains('dark')) {
+    icon.classList.add('fa-sun');
+    icon.classList.remove('fa-moon');
+  } else {
+    icon.classList.add('fa-moon');
+    icon.classList.remove('fa-sun');
+  }
+});
+
+// تبديل الوضع الليلي عند الضغط
+document.getElementById('toggle-theme').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  const icon = document.getElementById('toggle-theme').querySelector('i');
+  if(document.body.classList.contains('dark')) {
+    icon.classList.add('fa-sun');
+    icon.classList.remove('fa-moon');
+  } else {
+    icon.classList.add('fa-moon');
+    icon.classList.remove('fa-sun');
+  }
+});
+
+
+// Parse number
+function parseNumber(str){ if(!str) return NaN; return parseFloat(str.toString().replace(',','.')); }
+
+// Colors
+function applyColors(){
+  document.querySelectorAll('.work-hours').forEach(td=>{
+    const v=parseNumber(td.textContent);
+    td.classList.remove('hours-high','hours-low','hours-normal');
+    if(!isNaN(v)){ if(v>8) td.classList.add('hours-high'); else if(v<8) td.classList.add('hours-low'); else td.classList.add('hours-normal'); }
+  });
+  document.querySelectorAll('.extra-hours').forEach(td=>{
+    const v=parseNumber(td.textContent);
+    td.classList.remove('extra-yes','extra-no');
+    if(!isNaN(v)&&v>0) td.classList.add('extra-yes'); else td.classList.add('extra-no');
+  });
+}
+document.addEventListener('DOMContentLoaded',applyColors);
+
+// Live extra hours in form
+(function(){
+  const hoursInput=document.getElementById('hours_worked');
+  const formExtra=document.getElementById('form_extra_hours');
+  const hiddenExtra=document.getElementById('hidden_extra_hours');
+  function updateExtra(){
+    const h=parseNumber(hoursInput.value); const extra=(h>8)?(h-8):0;
+    formExtra.value=Number.isInteger(extra)?extra:extra.toFixed(2);
+    hiddenExtra.value=formExtra.value;
+    formExtra.classList.remove('extra-yes','extra-no');
+    hoursInput.classList.remove('hours-high','hours-low','hours-normal');
+    formExtra.classList.add(extra>0?'extra-yes':'extra-no');
+    if(!isNaN(h)){ hoursInput.classList.add(h>8?'hours-high':h<8?'hours-low':'hours-normal'); }
+  }
+  hoursInput.addEventListener('input',updateExtra);
+  document.addEventListener('DOMContentLoaded',updateExtra);
+})();
+
+// Geolocation for Location
+document.getElementById('project_name').addEventListener('click',()=>{
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const lat=pos.coords.latitude, lng=pos.coords.longitude;
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+        .then(res=>res.json()).then(data=>{
+          if(data && data.address){
+            document.getElementById('project_name').value=data.address.city || data.address.town || data.address.village || data.display_name;
+          }
+        });
+    });
+  }
+});
+const dictionary = {
+  'ar': {
+    'Location':'📍 الموقع',
+    'Project Code':'# رمز المشروع',
+    'Date':'📅 التاريخ',
+    'Hours Worked':'⏱ ساعات العمل',
+    'Extra Hours':'⏰ الساعات الإضافية',
+    'Work Type':'👷 نوع العمل',
+    'Car Number':'🚗 رقم السيارة',
+    'Notes':'📝 ملاحظات',
+    'Save':'💾 حفظ',
+    'Back':'🔙 رجوع',
+    'Save Excel':'📊 حفظ Excel',
+    'Vacation':'🏖️ إجازة',
+    'Actions':'⚙️ إجراءات',
+    'Change Password':'🔒 تغيير كلمة السر',
+    'Current Password':'🔑 كلمة السر الحالية',
+    'New Password':'🆕 كلمة السر الجديدة',
+    'Confirm Password':'✔️ تأكيد كلمة السر',
+    'Close':'❌ إغلاق',
+    'Add Work':'➕ إضافة عمل',
+    'Total Hours':'🕒 إجمالي الساعات'
+  },
+  'en': {
+    'Location':'📍 Location',
+    'Project Code':'# Project Code',
+    'Date':'📅 Date',
+    'Hours Worked':'⏱ Hours Worked',
+    'Extra Hours':'⏰ Extra Hours',
+    'Work Type':'👷 Work Type',
+    'Car Number':'🚗 Car Number',
+    'Notes':'📝 Notes',
+    'Save':'💾 Save',
+    'Back':'🔙 Back',
+    'Save Excel':'📊 Save Excel',
+    'Vacation':'🏖️ Vacation',
+    'Actions':'⚙️ Actions',
+    'Change Password':'🔒 Change Password',
+    'Current Password':'🔑 Current Password',
+    'New Password':'🆕 New Password',
+    'Confirm Password':'✔️ Confirm Password',
+    'Close':'❌ Close',
+    'Add Work':'➕ Add Work',
+    'Total Hours':'🕒 Total Hours'
+  },
+  'fr': {
+    'Location':'📍 Lieu',
+    'Project Code':'# Code Projet',
+    'Date':'📅 Date',
+    'Hours Worked':'⏱ Heures travaillées',
+    'Extra Hours':'⏰ Heures supplémentaires',
+    'Work Type':'👷 Type de travail',
+    'Car Number':'🚗 Numéro de voiture',
+    'Notes':'📝 Remarques',
+    'Save':'💾 Enregistrer',
+    'Back':'🔙 Retour',
+    'Save Excel':'📊 Enregistrer Excel',
+    'Vacation':'🏖️ Vacances',
+    'Actions':'⚙️ Actions',
+    'Change Password':'🔒 Changer le mot de passe',
+    'Current Password':'🔑 Mot de passe actuel',
+    'New Password':'🆕 Nouveau mot de passe',
+    'Confirm Password':'✔️ Confirmer le mot de passe',
+    'Close':'❌ Fermer',
+    'Add Work':'➕ Ajouter un travail',
+    'Total Hours':'🕒 Total Heures'
+  },
+  'it': {
+    'Location':'📍 Località',
+    'Project Code':'# Codice progetto',
+    'Date':'📅 Data',
+    'Hours Worked':'⏱ Ore lavorate',
+    'Extra Hours':'⏰ Straordinari',
+    'Work Type':'👷 Tipo di lavoro',
+    'Car Number':'🚗 Numero auto',
+    'Notes':'📝 Note',
+    'Save':'💾 Salva',
+    'Back':'🔙 Indietro',
+    'Save Excel':'📊 Salva Excel',
+    'Vacation':'🏖️ Vacanza',
+    'Actions':'⚙️ Azioni',
+    'Change Password':'🔒 Cambia password',
+    'Current Password':'🔑 Password attuale',
+    'New Password':'🆕 Nuova password',
+    'Confirm Password':'✔️ Conferma password',
+    'Close':'❌ Chiudi',
+    'Add Work':'➕ Aggiungi lavoro',
+    'Total Hours':'🕒 Ore Totali'
+  },
+  'de': {
+    'Location':'📍 Ort',
+    'Project Code':'# Projektcode',
+    'Date':'📅 Datum',
+    'Hours Worked':'⏱ Arbeitsstunden',
+    'Extra Hours':'⏰ Überstunden',
+    'Work Type':'👷 Arbeitstyp',
+    'Car Number':'🚗 Autonummer',
+    'Notes':'📝 Notizen',
+    'Save':'💾 Speichern',
+    'Back':'🔙 Zurück',
+    'Save Excel':'📊 Excel speichern',
+    'Vacation':'🏖️ Urlaub',
+    'Actions':'⚙️ Aktionen',
+    'Change Password':'🔒 Passwort ändern',
+    'Current Password':'🔑 Aktuelles Passwort',
+    'New Password':'🆕 Neues Passwort',
+    'Confirm Password':'✔️ Passwort bestätigen',
+    'Close':'❌ Schließen',
+    'Add Work':'➕ Arbeit hinzufügen',
+    'Total Hours':'🕒 Gesamtstunden'
+  },
+  'sr': {
+    'Location':'📍 Lokacija',
+    'Project Code':'# Šifra projekta',
+    'Date':'📅 Datum',
+    'Hours Worked':'⏱ Radni sati',
+    'Extra Hours':'⏰ Prekovremeni',
+    'Work Type':'👷 Tip posla',
+    'Car Number':'🚗 Broj auta',
+    'Notes':'📝 Beleške',
+    'Save':'💾 Sačuvaj',
+    'Back':'🔙 Nazad',
+    'Save Excel':'📊 Sačuvaj Excel',
+    'Vacation':'🏖️ Odmor',
+    'Actions':'⚙️ Akcije',
+    'Change Password':'🔒 Promeni lozinku',
+    'Current Password':'🔑 Trenutna lozinka',
+    'New Password':'🆕 Nova lozinka',
+    'Confirm Password':'✔️ Potvrdi lozinku',
+    'Close':'❌ Zatvori',
+    'Add Work':'➕ Dodaj posao',
+    'Total Hours':'🕒 Ukupno sati'
+  },
+  'mk': {
+    'Location':'📍 Локација',
+    'Project Code':'# Шифра на проект',
+    'Date':'📅 Датум',
+    'Hours Worked':'⏱ Работни часови',
+    'Extra Hours':'⏰ Прекувремени',
+    'Work Type':'👷 Тип на работа',
+    'Car Number':'🚗 Број на кола',
+    'Notes':'📝 Забелешки',
+    'Save':'💾 Зачувај',
+    'Back':'🔙 Назад',
+    'Save Excel':'📊 Зачувај Excel',
+    'Vacation':'🏖️ Одмор',
+    'Actions':'⚙️ Акции',
+    'Change Password':'🔒 Промени лозинка',
+    'Current Password':'🔑 Тековна лозинка',
+    'New Password':'🆕 Нова лозинка',
+    'Confirm Password':'✔️ Потврди лозинка',
+    'Close':'❌ Затвори',
+    'Add Work':'➕ Додади работа',
+    'Total Hours':'🕒 Вкупно часови'
+  },
+  'sq': {
+    'Location':'📍 Vendndodhja',
+    'Project Code':'# Kodi i projektit',
+    'Date':'📅 Data',
+    'Hours Worked':'⏱ Orë pune',
+    'Extra Hours':'⏰ Orë shtesë',
+    'Work Type':'👷 Lloji i punës',
+    'Car Number':'🚗 Numri i makinës',
+    'Notes':'📝 Shënime',
+    'Save':'💾 Ruaj',
+    'Back':'🔙 Mbrapa',
+    'Save Excel':'📊 Ruaj Excel',
+    'Vacation':'🏖️ Pushime',
+    'Actions':'⚙️ Veprime',
+    'Change Password':'🔒 Ndrysho fjalëkalimin',
+    'Current Password':'🔑 Fjalëkalimi aktual',
+    'New Password':'🆕 Fjalëkalimi i ri',
+    'Confirm Password':'✔️ Konfirmo fjalëkalimin',
+    'Close':'❌ Mbyll',
+    'Add Work':'➕ Shto punë',
+    'Total Hours':'🕒 Totali i orëve'
+  },
+  'si': {
+    'Location':'📍 ස්ථානය',
+    'Project Code':'# ව්‍යාපෘති කේතය',
+    'Date':'📅 දිනය',
+    'Hours Worked':'⏱ වැඩ පැය',
+    'Extra Hours':'⏰ අමතර පැය',
+    'Work Type':'👷 වැඩ වර්ගය',
+    'Car Number':'🚗 මෝටර් රථ අංකය',
+    'Notes':'📝 සටහන්',
+    'Save':'💾 සුරකින්න',
+    'Back':'🔙 ආපසු',
+    'Save Excel':'📊 Excel සුරකින්න',
+    'Vacation':'🏖️ විවේකය',
+    'Actions':'⚙️ ක්රියා',
+    'Change Password':'🔒 මුරපදය වෙනස් කරන්න',
+    'Current Password':'🔑 වත්මන් මුරපදය',
+    'New Password':'🆕 නව මුරපදය',
+    'Confirm Password':'✔️ මුරපදය තහවුරු කරන්න',
+    'Close':'❌ වසා දැමීම',
+    'Add Work':'➕ වැඩ එකතු කරන්න',
+    'Total Hours':'🕒 එකතු කරන පැය'
+  },
+  'me': {
+    'Location':'📍 Lokacija',
+    'Project Code':'# Šifra projekta',
+    'Date':'📅 Datum',
+    'Hours Worked':'⏱ Radni sati',
+    'Extra Hours':'⏰ Prekovremeni sati',
+    'Work Type':'👷 Tip posla',
+    'Car Number':'🚗 Broj auta',
+    'Notes':'📝 Napomene',
+    'Save':'💾 Sačuvaj',
+    'Back':'🔙 Nazad',
+    'Save Excel':'📊 Sačuvaj Excel',
+    'Vacation':'🏖️ Odmor',
+    'Actions':'⚙️ Akcije',
+    'Change Password':'🔒 Promijeni lozinku',
+    'Current Password':'🔑 Trenutna lozinka',
+    'New Password':'🆕 Nova lozinka',
+    'Confirm Password':'✔️ Potvrdi lozinku',
+    'Close':'❌ Zatvori',
+    'Add Work':'➕ Dodaj posao',
+    'Total Hours':'🕒 Ukupno sati'
+  },
+  'ro': {
+    'Location':'📍 Locație',
+    'Project Code':'# Cod proiect',
+    'Date':'📅 Data',
+    'Hours Worked':'⏱ Ore lucrate',
+    'Extra Hours':'⏰ Ore suplimentare',
+    'Work Type':'👷 Tip muncă',
+    'Car Number':'🚗 Număr mașină',
+    'Notes':'📝 Note',
+    'Save':'💾 Salvează',
+    'Back':'🔙 Înapoi',
+    'Save Excel':'📊 Salvează Excel',
+    'Vacation':'🏖️ Concediu',
+    'Actions':'⚙️ Acțiuni',
+    'Change Password':'🔒 Schimbă parola',
+    'Current Password':'🔑 Parola curentă',
+    'New Password':'🆕 Parolă nouă',
+    'Confirm Password':'✔️ Confirmă parola',
+    'Close':'❌ Închide',
+    'Add Work':'➕ Adaugă muncă',
+    'Total Hours':'🕒 Ore totale'
+  },
+  'bs': {
+    'Location':'📍 Lokacija',
+    'Project Code':'# Šifra projekta',
+    'Date':'📅 Datum',
+    'Hours Worked':'⏱ Radni sati',
+    'Extra Hours':'⏰ Prekovremeni sati',
+    'Work Type':'👷 Tip posla',
+    'Car Number':'🚗 Broj auta',
+    'Notes':'📝 Bilješke',
+    'Save':'💾 Sačuvaj',
+    'Back':'🔙 Nazad',
+    'Save Excel':'📊 Sačuvaj Excel',
+    'Vacation':'🏖️ Odmor',
+    'Actions':'⚙️ Akcije',
+    'Change Password':'🔒 Promijeni lozinku',
+    'Current Password':'🔑 Trenutna lozinka',
+    'New Password':'🆕 Nova lozinka',
+    'Confirm Password':'✔️ Potvrdi lozinku',
+    'Close':'❌ Zatvori',
+    'Add Work':'➕ Dodaj posao',
+    'Total Hours':'🕒 Ukupno sati'
+  },
+  'hr': {
+    'Location':'📍 Lokacija',
+    'Project Code':'# Šifra projekta',
+    'Date':'📅 Datum',
+    'Hours Worked':'⏱ Radni sati',
+    'Extra Hours':'⏰ Prekovremeni sati',
+    'Work Type':'👷 Tip posla',
+    'Car Number':'🚗 Broj auta',
+    'Notes':'📝 Bilješke',
+    'Save':'💾 Spremi',
+    'Back':'🔙 Natrag',
+    'Save Excel':'📊 Spremi Excel',
+    'Vacation':'🏖️ Odmor',
+    'Actions':'⚙️ Akcije',
+    'Change Password':'🔒 Promijeni lozinku',
+    'Current Password':'🔑 Trenutna lozinka',
+    'New Password':'🆕 Nova lozinka',
+    'Confirm Password':'✔️ Potvrdi lozinku',
+    'Close':'❌ Zatvori',
+    'Add Work':'➕ Dodaj posao',
+    'Total Hours':'🕒 Ukupno sati'
+  }
+};
+
+
+// Translate
+document.getElementById('langSelect').addEventListener('change',function(){
+  const lang=this.value; const trans=dictionary[lang]; if(!trans) return;
+  document.querySelectorAll('[data-translate-key]').forEach(el=>{
+    const key=el.getAttribute('data-translate-key'); if(trans[key]) el.textContent=trans[key];
+  });
+});
+// // ================= Month Modal =================
+document.getElementById('showMonthModal').addEventListener('click', () => {
+  const month = parseInt(document.getElementById('monthSelect').value);
+  const year = new Date().getFullYear();
+  const rows = document.querySelectorAll('table tbody tr');
+  const workDataMap = {}; 
+
+  rows.forEach(row => {
+    const dateStr = row.children[2].textContent.trim();
+    const hours = parseNumber(row.children[3].textContent.trim());
+    const dateObj = new Date(dateStr);
+    if (dateObj.getMonth() + 1 === month) {
+      workDataMap[dateStr] = hours;
+    }
+  });
+
+  const calendarContainer = document.getElementById('calendarContainer');
+  calendarContainer.innerHTML = '';
+
+  let totalHours = 0;
+  const lang = document.getElementById('langSelect').value;
+  const trans = dictionary[lang] || dictionary['en']; // fallback
+
+  const lastDay = new Date(year, month, 0).getDate();
+
+  for (let d = 1; d <= lastDay; d++) {
+    const dayStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hours = workDataMap[dayStr] || 0;
+    if (hours > 0) totalHours += hours;
+
+    const dayCard = document.createElement('div');
+    dayCard.classList.add('day-card');
+    if (hours > 0) dayCard.classList.add('has-hours');
+
+    dayCard.innerHTML = `
+      <div class="day-number">${d}</div>
+      <div class="day-hours">${hours > 0 ? hours + ' ' + (trans['Hours Worked'] || 'hrs') : '-'}</div>
+    `;
+    calendarContainer.appendChild(dayCard);
+  }
+
+  document.getElementById('monthTotal').textContent = `${trans['Total Hours'] || 'Total Hours'}: ${totalHours}`;
+
+  const modal = new bootstrap.Modal(document.getElementById('monthWorkModal'));
+  modal.show();
+});
+
+const alerts = {
+  'de': { warning: "Warnung", ok: "Gut", text: "Sonn- und Feiertage sind nicht wählbar!" },
+  'en': { warning: "Warning", ok: "OK", text: "Sundays and holidays are not selectable!" },
+  'ar': { warning: "تحذير", ok: "موافق", text: "لا يمكن اختيار أيام الأحد أو العطلات!" },
+  'fr': { warning: "Avertissement", ok: "OK", text: "Les dimanches et jours fériés ne sont pas sélectionnables !" },
+  'sq': { warning: "Paralajmërim", ok: "OK", text: "Të dielat dhe festat nuk mund të zgjidhen!" }
+};
+
+// العطلات الرسمية
+const swissHolidaysAargau = [
+  '2025-01-01','2025-04-18','2025-04-21','2025-05-01','2025-05-29',
+  '2025-06-09','2025-08-01','2025-12-25','2025-12-26',
+  '2026-01-01','2026-03-27','2026-03-30','2026-05-01','2026-05-14',
+  '2026-05-25','2026-08-01','2026-12-25','2026-12-26'
+];
+
+// الإجازات من الباكند
+const leaves = {{ leaves | tojson }};
+
+const dateInput = document.querySelector('input[name="work_date"]');
+const form = document.getElementById('workForm');
+
+// التحقق إذا اليوم إجازة
+function isLeaveDay(dateStr) {
+  const chosen = new Date(dateStr);
+  return leaves.some(l => {
+    const start = new Date(l.date_from);
+    const end = new Date(l.date_to);
+    return chosen >= start && chosen <= end;
+  });
+}
+
+// التحقق العام (أحد / عطلة / إجازة)
+function validateDateInput(e) {
+  const dateStr = dateInput.value;
+  if (!dateStr) return true; // ما في تاريخ أصلاً
+
+  const selected = new Date(dateStr);
+  const day = selected.getDay();
+
+  let blocked = false;
+  let reason = "";
+if (day === 0) {
+  blocked = true;
+  reason = "Dieser Tag ist ein Sonntag und kann nicht ausgewählt werden.";
+} else if (swissHolidaysAargau.includes(dateStr)) {
+  blocked = true;
+  reason = "Dieser Tag ist ein Feiertag und kann nicht ausgewählt werden.";
+} else if (isLeaveDay(dateStr)) {
+  blocked = true;
+  reason = "Dieser Tag ist als Urlaub eingetragen und kann nicht ausgewählt werden.";
+}
+
+if (blocked) {
+  if (e) e.preventDefault(); // Speicherung verhindern beim Absenden
+  dateInput.value = '';
+  dateInput.style.border = "2px solid red";
+  Swal.fire({
+    icon: 'error',
+    title: '🚫 Nicht erlaubt',
+    text: reason,
+    confirmButtonText: 'OK'
+  });
+  return false;
+}
+
+dateInput.style.border = '';
+return true;
+}
+// تحقق عند تغيير التاريخ
+dateInput.addEventListener('change', validateDateInput);
+
+// تحقق عند إرسال الفورم
+form.addEventListener('submit', validateDateInput);
+
+
+</script>
+
+
+</body>
+</html>

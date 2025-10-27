@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>تسجيل الدخول بالوجه</title>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+  <style>
+    body { font-family: Tahoma, sans-serif; direction: rtl; text-align: center; }
+    .container { max-width: 400px; margin: auto; }
+    input, button { width: 100%; padding: 10px; margin: 5px 0; }
+    .face-btn { background: red; color: white; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>تسجيل الدخول</h2>
+
+    {% if error %}
+      <p style="color:red">{{ error }}</p>
+    {% endif %}
+
+    <!-- نموذج الدخول -->
+    <form method="POST">
+      <input type="hidden" name="form_type" value="login">
+      <input type="text" name="username" placeholder="اسم المستخدم" required>
+      <input type="password" name="password" placeholder="كلمة المرور" required>
+      <button type="submit">تسجيل الدخول</button>
+    </form>
+
+    <hr>
+
+    <!-- نموذج إنشاء حساب -->
+    <h3>إنشاء حساب جديد</h3>
+    <form method="POST">
+      <input type="hidden" name="form_type" value="register">
+      <input type="text" name="new_username" placeholder="اسم المستخدم الجديد" required>
+      <input type="password" name="new_password" placeholder="كلمة المرور" required>
+      <button type="submit">تسجيل</button>
+    </form>
+
+    <hr>
+
+    <!-- زر الدخول بالوجه -->
+    <button id="face-login-btn" class="face-btn">🔴 دخول بالوجه</button>
+    <video id="video" width="320" height="240" autoplay muted style="display:none;"></video>
+  </div>
+
+<script>
+async function loadModels() {
+  await faceapi.nets.tinyFaceDetector.loadFromUri('/static/models')
+  await faceapi.nets.faceLandmark68Net.loadFromUri('/static/models')
+  await faceapi.nets.faceRecognitionNet.loadFromUri('/static/models')
+}
+
+async function startVideo() {
+  const video = document.getElementById('video')
+  navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+    video.srcObject = stream
+  })
+}
+
+document.getElementById("face-login-btn").addEventListener("click", async () => {
+  await loadModels()
+  startVideo()
+  const video = document.getElementById("video")
+  video.style.display = "block"
+
+  setTimeout(async () => {
+    const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor()
+    if (!detection) {
+      alert("❌ لم يتم التعرف على الوجه")
+      return
+    }
+
+    // في هذا المثال سأفترض أن المستخدم يختار نفسه من القائمة
+    const userId = prompt("أدخل رقم المستخدم (ID) المرتبط بحسابك:")
+    if (!userId) return
+
+    const descriptor = Array.from(detection.descriptor)
+    fetch("/face_login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId, descriptor: descriptor })
+    })
+    .then(res => res.json())
+    .then(data => {
+      alert(data.message)
+      if (data.success) {
+        window.location.href = data.redirect_url
+      }
+    })
+  }, 3000) // التقاط بعد 3 ثواني من تشغيل الكاميرا
+})
+</script>
+</body>
+</html>

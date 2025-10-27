@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}إدارة الملابس - Fasogips{% endblock %}
+
+{% block back_button %}
+<a href="{{ url_for('internal_inventory') }}" class="btn btn-secondary">
+  <i class="fa-solid fa-arrow-right"></i> رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<header>
+  <h1>👕 إدارة الملابس</h1>
+</header>
+
+<div class="container mt-4">
+
+  <!-- نموذج الإدخال -->
+  <form id="clothes-form" class="row g-3 bg-light p-3 rounded shadow-sm">
+    <div class="col-md-3">
+      <label class="form-label">اسم العامل</label>
+      <input list="workers-list" id="worker" class="form-control" placeholder="اختر أو اكتب الاسم" required>
+      <datalist id="workers-list">
+        {% for w in workers %}
+        <option value="{{ w['name'] }}">
+        {% endfor %}
+      </datalist>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">التاريخ</label>
+      <input type="date" id="date" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">المقاس</label>
+      <select id="size" class="form-select" required>
+        <option>S</option>
+        <option>M</option>
+        <option>L</option>
+        <option>XL</option>
+        <option>XXL</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">الصنف</label>
+      <select id="item" class="form-select" required>
+        <option value="بنطلون">بنطلون</option>
+        <option value="تشيرت">تشيرت</option>
+        <option value="جاكيت">جاكيت</option>
+        <option value="بلوفر">بلوفر</option>
+      </select>
+    </div>
+    <div class="col-md-1">
+      <label class="form-label">العدد</label>
+      <input type="number" id="count" class="form-control" value="1" min="1" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">الملاحظات</label>
+      <input type="text" id="notes" class="form-control">
+    </div>
+    <div class="col-12 text-center mt-2">
+      <button type="submit" id="submit-btn" class="btn btn-success w-50">
+        <i class="fa-solid fa-plus"></i> إضافة
+      </button>
+    </div>
+  </form>
+
+  <!-- فلاتر البحث -->
+  <div class="row g-3 bg-white p-3 mt-4 rounded shadow-sm">
+    <div class="col-md-4">
+      <label class="form-label">بحث بالاسم</label>
+      <input type="text" id="filter-name" class="form-control" placeholder="اكتب اسم العامل...">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">الشهر</label>
+      <select id="filter-month" class="form-select">
+        <option value="">الكل</option>
+        {% for m in range(1,13) %}
+        <option value="{{ m }}">{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">السنة</label>
+      <input type="number" id="filter-year" class="form-control" placeholder="مثال: 2025">
+    </div>
+  </div>
+
+  <!-- جدول عرض البيانات -->
+  <div class="table-responsive mt-4">
+    <table class="table table-bordered table-hover text-center align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>اسم العامل</th>
+          <th>التاريخ</th>
+          <th>المقاس</th>
+          <th>الصنف</th>
+          <th>العدد</th>
+          <th>الملاحظات</th>
+          <th>إجراءات</th>
+        </tr>
+      </thead>
+      <tbody id="clothes-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let editId = null;
+const submitBtn = document.getElementById('submit-btn');
+
+// جلب البيانات من API
+async function fetchClothes() {
+  const res = await fetch("/api/clothes");
+  const data = await res.json();
+  renderTable(data);
+}
+
+// عرض الجدول
+function renderTable(data) {
+  const filterName = document.getElementById('filter-name').value.toLowerCase();
+  const filterMonth = document.getElementById('filter-month').value;
+  const filterYear = document.getElementById('filter-year').value;
+
+  const tbody = document.getElementById('clothes-table');
+  tbody.innerHTML = "";
+
+  data.forEach(item => {
+    const dateObj = new Date(item.date);
+    const month = dateObj.getMonth() + 1;
+    const year = dateObj.getFullYear();
+
+    if (filterName && !item.worker.toLowerCase().includes(filterName)) return;
+    if (filterMonth && month != filterMonth) return;
+    if (filterYear && year != filterYear) return;
+
+    // أيقونات الأصناف
+    let icon = "";
+    if(item.item === "بنطلون") icon = "👖";
+    else if(item.item === "تشيرت") icon = "👕";
+    else if(item.item === "جاكيت") icon = "🧥";
+    else if(item.item === "بلوفر") icon = "🧶";
+
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${item.worker}</td>
+      <td>${item.date}</td>
+      <td>${item.size}</td>
+      <td>${icon} ${item.item}</td>
+      <td>${item.count}</td>
+      <td>${item.notes}</td>
+      <td>
+        <button class="btn btn-sm btn-primary me-1" onclick="editRow(${item.id})">
+          <i class="fa-solid fa-pen-to-square"></i>
+        </button>
+        <button class="btn btn-sm btn-danger" onclick="deleteRow(${item.id})">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+// إضافة أو تعديل سجل
+document.getElementById('clothes-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    worker: document.getElementById('worker').value,
+    date: document.getElementById('date').value,
+    size: document.getElementById('size').value,
+    item: document.getElementById('item').value,
+    count: parseInt(document.getElementById('count').value),
+    notes: document.getElementById('notes').value
+  };
+
+  if(editId){
+    await fetch(`/api/clothes/${editId}`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    editId = null;
+    submitBtn.innerHTML = '<i class="fa-solid fa-plus"></i> إضافة';
+    submitBtn.className = 'btn btn-success w-50';
+  } else {
+    await fetch("/api/clothes", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+  }
+
+  e.target.reset();
+  fetchClothes();
+});
+
+// تعديل سجل
+function editRow(id){
+  fetch(`/api/clothes`)
+    .then(res => res.json())
+    .then(data => {
+      const item = data.find(i => i.id === id);
+      if(!item) return;
+      document.getElementById('worker').value = item.worker;
+      document.getElementById('date').value = item.date;
+      document.getElementById('size').value = item.size;
+      document.getElementById('item').value = item.item;
+      document.getElementById('count').value = item.count;
+      document.getElementById('notes').value = item.notes;
+      editId = id;
+      submitBtn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> تحديث';
+      submitBtn.className = 'btn btn-warning w-50';
+    });
+}
+
+// حذف سجل
+async function deleteRow(id){
+  if(confirm("هل أنت متأكد من الحذف؟")){
+    await fetch(`/api/clothes/${id}`, {method:"DELETE"});
+    fetchClothes();
+  }
+}
+
+// فلترة البيانات
+document.getElementById('filter-name').addEventListener('input', fetchClothes);
+document.getElementById('filter-month').addEventListener('change', fetchClothes);
+document.getElementById('filter-year').addEventListener('input', fetchClothes);
+
+// جلب البيانات عند التحميل
+fetchClothes();
+</script>
+{% endblock %}

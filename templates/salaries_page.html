@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>💰 إدارة الرواتب</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+/* الوضع الفات/* ------------------------ */
+/* الوضع الفاتح */
+/* ------------------------ */
+body {
+    background-color: #f7f9fc;
+    color: #1a1a1a;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+header {
+    background: linear-gradient(135deg,#4facfe,#00f2fe);
+    padding:12px 20px;
+    border-radius:12px;
+    color:white;
+}
+.btn-gradient {
+    background: linear-gradient(135deg,#4facfe,#00f2fe);
+    color:white;
+    border:none;
+    padding:8px 16px;
+    border-radius:10px;
+    transition:0.3s;
+}
+.btn-gradient:hover { opacity:0.85; }
+
+/* قائمة الموظفين */
+.employee-list {
+    max-height:600px;
+    overflow-y:auto;
+    border-right:1px solid #ccc;
+    padding-right:10px;
+    width:15%;
+}
+.employee-item {
+    padding:8px;
+    cursor:pointer;
+    border-radius:6px;
+    margin-bottom:4px;
+    transition:0.3s;
+    background-color:#f0f0f0;
+}
+.employee-item:hover,
+.employee-item.active { background-color:#d0f0fc; }
+
+/* قسم التفاصيل */
+.details-section { padding-left:15px; width:85%; display:inline-block; vertical-align:top; }
+.card-summary {
+    margin-bottom:10px;
+    padding:10px;
+    border-radius:8px;
+    background-color:#ffe5b4; /* برتقالي فاتح */
+    color:#000;
+}
+
+/* الجدول */
+.table th { background-color:#e6f2ff; color:#000; }
+.table tbody td { background-color:#ffffff; color:#000; }
+input, textarea, select { border-radius:5px; border:1px solid #ccc; }
+input:focus, textarea:focus, select:focus { border-color:#4facfe; box-shadow:0 0 5px rgba(79,172,254,0.4); }
+
+.row-hours, .row-rate, .row-tax, .row-total { width:60px; text-align:center; }
+.row-notes { width:150px; height:50px; }
+
+/* توزيع الأعمدة */
+.emp-detail table {
+    table-layout: fixed;
+    width: 100%;
+}
+.emp-detail table th,
+.emp-detail table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.emp-detail table th:nth-child(1),
+.emp-detail table td:nth-child(1) { width: 12%; } /* المشروع */
+.emp-detail table th:nth-child(2),
+.emp-detail table td:nth-child(2) { width: 6%; }  /* اليوم */
+.emp-detail table th:nth-child(3),
+.emp-detail table td:nth-child(3) { width: 6%; }  /* الشهر */
+.emp-detail table th:nth-child(4),
+.emp-detail table td:nth-child(4) { width: 6%; }  /* السنة */
+.emp-detail table th:nth-child(5),
+.emp-detail table td:nth-child(5) { width: 8%; }  /* الساعات */
+.emp-detail table th:nth-child(6),
+.emp-detail table td:nth-child(6) { width: 8%; }  /* سعر الساعة */
+.emp-detail table th:nth-child(7),
+.emp-detail table td:nth-child(7) { width: 8%; }  /* الضرائب */
+.emp-detail table th:nth-child(8),
+.emp-detail table td:nth-child(8) { width: 20%; } /* الملاحظات */
+.emp-detail table th:nth-child(9),
+.emp-detail table td:nth-child(9) { width: 10%; } /* الإجمالي */
+.emp-detail table th:nth-child(10),
+.emp-detail table td:nth-child(10) { width: 6%; } /* تعديل */
+.emp-detail table th:nth-child(11),
+.emp-detail table td:nth-child(11) { width: 6%; } /* حذف */
+
+/* زيادة حجم textarea الملاحظات */
+.row-notes { min-width:100%; height:45px; resize: vertical; }
+
+/* قائمة الموظفين 15% والجدول 85% */
+.row > .col-md-3 { width:15%; max-width:15%; }
+.row > .col-md-9 { width:85%; max-width:85%; }
+
+/* الصفوف المكررة */
+.duplicate-day { background-color:#ffcccc !important; color:#660000 !important; }
+
+/* التسميات */
+label { color:#000; font-weight:600; }
+
+/* ------------------------ */
+/* الوضع الداكن */
+/* ------------------------ */
+body.dark {
+    background-color:#1b1b2b;
+    color:#e0e0e0;
+}
+body.dark header { color:white; }
+body.dark .btn-gradient { color:white; }
+body.dark .employee-item { background-color:#ffffff; color:#000; }
+body.dark .employee-item.active,
+body.dark .employee-item:hover { background-color:#e0f0ff; }
+
+body.dark .table th { background-color:#e6f2ff !important; color:#000 !important; }
+body.dark .table tbody td { background-color:#ffffff !important; color:#000 !important; }
+
+body.dark label { color:#fff !important; font-weight:600; }
+
+body.dark .card-summary {
+    background-color:#f8f0d9; /* برتقالي فاتح */
+    color:#000;
+}
+
+body.dark .duplicate-day { background-color:#662222 !important; color:#ffd6d6 !important; }
+
+
+
+</style>
+</head>
+<body class="dark" dir="rtl">
+<div class="container-fluid my-4">
+
+<header class="d-flex justify-content-between align-items-center mb-4 shadow">
+<h2 id="title" class="lang-text" data-ar="💰 إدارة الرواتب" data-en="💰 Salary Management" data-de="💰 Gehaltsverwaltung" data-sr="💰 Upravljanje platama">💰 إدارة الرواتب</h2>
+<div class="d-flex gap-2 align-items-center">
+  <select id="langSelect" class="form-select form-select-sm" style="max-width:130px;">
+    <option value="ar">🇸🇦 العربية</option>
+    <option value="en">🌐 English</option>
+    <option value="de">🇩🇪 Deutsch</option>
+    <option value="sr">🇷🇸 Српски</option>
+  </select>
+  <button id="toggle-theme" class="btn-gradient"><i class="fa-solid fa-moon"></i></button>
+  <a href="{{ url_for('export_salaries_excel') }}" class="btn-gradient lang-text"
+     data-ar="تصدير Excel" data-en="Export Excel" data-de="Excel exportieren" data-sr="Izvoz u Excel"><i class="fa-solid fa-file-excel"></i> Excel</a>
+  <a href="{{ url_for('dashboard') }}" class="btn-gradient lang-text"
+     data-ar="عودة" data-en="Back" data-de="Zurück" data-sr="Nazad"><i class="fa-solid fa-arrow-left"></i> عودة</a>
+</div>
+</header>
+
+<div class="row">
+  <div class="employee-list">
+    {% set groups = salaries|groupby('username') %}
+    {% for name, group in groups %}
+    <div class="employee-item emp-section" data-emp="{{ name }}">{{ name }}</div>
+    {% endfor %}
+  </div>
+
+  <div class="details-section">
+    <!-- فلترة -->
+    <form method="POST" class="row g-3 mb-4 shadow p-3 rounded bg-light">
+      <div class="col-md-3">
+        <label class="form-label lang-text" data-ar="📅 الشهر" data-en="📅 Month" data-de="📅 Monat" data-sr="📅 Mesec">📅 الشهر</label>
+        <select name="month" class="form-select">
+          <option value="">-- الكل --</option>
+          {% for m in range(1,13) %}
+          <option value="{{ m }}" {% if selected_month == m|string %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label lang-text" data-ar="📆 السنة" data-en="📆 Year" data-de="📆 Jahr" data-sr="📆 Godina">📆 السنة</label>
+        <select name="year" class="form-select">
+          <option value="">-- الكل --</option>
+          {% for y in range(2022,2031) %}
+          <option value="{{ y }}" {% if selected_year == y|string %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label lang-text" data-ar="👤 اسم الموظف" data-en="👤 Employee Name" data-de="👤 Mitarbeitername" data-sr="👤 Ime zaposlenog">👤 اسم الموظف</label>
+        <input type="text" name="employee_name" class="form-control" value="{{ selected_name or '' }}">
+      </div>
+      <div class="col-md-2 align-self-end">
+        <button type="submit" class="btn-gradient w-100 lang-text"
+                data-ar="فلترة" data-en="Filter" data-de="Filter" data-sr="Filter">فلترة</button>
+      </div>
+    </form>
+
+    <!-- ملخص الرواتب -->
+    <h4 class="lang-text" data-ar="📊 ملخص الرواتب الشهرية" data-en="📊 Monthly Salary Summary" data-de="📊 Monatliche Gehaltsübersicht" data-sr="📊 Mesečni pregled plata">📊 ملخص الرواتب الشهرية</h4>
+    <table class="table table-bordered text-center">
+      <thead>
+        <tr>
+          <th class="lang-text" data-ar="الموظف" data-en="Employee" data-de="Mitarbeiter" data-sr="Zaposleni">الموظف</th>
+          <th class="lang-text" data-ar="الشهر" data-en="Month" data-de="Monat" data-sr="Mesec">الشهر</th>
+          <th class="lang-text" data-ar="السنة" data-en="Year" data-de="Jahr" data-sr="Godina">السنة</th>
+          <th class="lang-text" data-ar="إجمالي الساعات" data-en="Total Hours" data-de="Gesamtstunden" data-sr="Ukupno sati">إجمالي الساعات</th>
+          <th class="lang-text" data-ar="الساعات المفروضة" data-en="Mandatory Hours" data-de="Pflichtstunden" data-sr="Obavezni sati">الساعات المفروضة</th>
+          <th class="lang-text" data-ar="سعر الساعة" data-en="Rate" data-de="Stundensatz" data-sr="Cena po satu">سعر الساعة</th>
+          <th class="lang-text" data-ar="إجمالي الراتب" data-en="Total Salary" data-de="Gesamtgehalt" data-sr="Ukupna plata">إجمالي الراتب</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in total_salaries %}
+        <tr>
+          <td>{{ r.username }}</td>
+          <td>{{ r.month }}</td>
+          <td>{{ r.year }}</td>
+          <td>{{ r.total_hours }}</td>
+          <td>{{ r.mandatory_hours }}</td>
+          <td>{{ r.hourly_rate }}</td>
+          <td>{{ r.total_salary }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    
+    <!-- تفاصيل الموظفين -->
+    {% for name, group in groups %}
+    
+    <div class="emp-detail" data-emp="{{ name }}" style="display:none;">
+      
+      <div class="card-summary d-flex justify-content-between flex-wrap">
+  <div>
+    <span class="lang-text"
+          data-ar="الموظف: "
+          data-en="Employee: "
+          data-de="Mitarbeiter: "
+          data-sr="Zaposleni: ">الموظف: </span>
+    <strong>{{ name }}</strong>
+  </div>
+  <div>
+    <span class="lang-text"
+          data-ar="الشهر: "
+          data-en="Month: "
+          data-de="Monat: "
+          data-sr="Mesec: ">الشهر: </span>
+    <strong>{{ group[0].month }}</strong>
+    <span class="lang-text"
+          data-ar=" السنة: "
+          data-en=" Year: "
+          data-de=" Jahr: "
+          data-sr=" Godina: "> السنة: </span>
+    <strong>{{ group[0].year }}</strong>
+  </div>
+  <div>
+    <span class="lang-text"
+          data-ar="إجمالي الساعات: "
+          data-en="Total Hours: "
+          data-de="Gesamtstunden: "
+          data-sr="Ukupno sati: ">إجمالي الساعات: </span>
+    <span class="sum-hours">0</span>
+  </div>
+  <div>
+    <span class="lang-text"
+          data-ar="الساعات المفروضة: "
+          data-en="Mandatory Hours: "
+          data-de="Pflichtstunden: "
+          data-sr="Obavezni sati: ">الساعات المفروضة: </span>
+    <span class="mandatory-hours">{{ group[0].mandatory_hours }}</span>
+  </div>
+  <div>
+    <span class="lang-text"
+          data-ar="إجمالي الراتب: "
+          data-en="Total Salary: "
+          data-de="Gesamtgehalt: "
+          data-sr="Ukupna plata: ">إجمالي الراتب: </span>
+    <span class="sum-salary">0</span>
+  </div>
+</div>
+
+      
+      <table class="table table-striped text-center mt-3">
+        <thead class="table-primary">
+          <tr>
+            <th class="lang-text" data-ar="الم
+            <th class="lang-text" data-ar="المشروع" data-en="Project" data-de="Projekt" data-sr="Projekat">المشروع</th>
+            <th class="lang-text" data-ar="اليوم" data-en="Day" data-de="Tag" data-sr="Dan">اليوم</th>
+            <th class="lang-text" data-ar="الشهر" data-en="Month" data-de="Monat" data-sr="Mesec">الشهر</th>
+            <th class="lang-text" data-ar="السنة" data-en="Year" data-de="Jahr" data-sr="Godina">السنة</th>
+            <th class="lang-text" data-ar="الساعات" data-en="Hours" data-de="Stunden" data-sr="Sati">الساعات</th>
+            <th class="lang-text" data-ar="سعر الساعة" data-en="Rate" data-de="Stundensatz" data-sr="Cena po satu">سعر الساعة</th>
+            <th class="lang-text" data-ar="الضرائب" data-en="Tax" data-de="Steuer" data-sr="Porez">الضرائب</th>
+            <th class="lang-text" data-ar="الملاحظات" data-en="Notes" data-de="Notizen" data-sr="Beleške">الملاحظات</th>
+            <th class="lang-text" data-ar="الإجمالي" data-en="Total" data-de="Gesamt" data-sr="Ukupno">الإجمالي</th>
+            <th class="lang-text" data-ar="تعديل" data-en="Edit" data-de="Bearbeiten" data-sr="Izmeni">تعديل</th>
+            <th class="lang-text" data-ar="حذف" data-en="Delete" data-de="Löschen" data-sr="Obriši">حذف</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in group %}
+          <tr data-id="{{ s.id }}" data-worker-id="{{ s.worker_id }}" class="{% if s.duplicate %}duplicate-day{% endif %}">
+            <td>{{ s.project_name }}</td>
+            <td>
+              {{ s.day }}
+              {% if s.duplicate %}
+                 <i class="fa-solid fa-triangle-exclamation text-danger" title="يوم مكرر"></i>
+              {% endif %}
+            </td>
+
+            <td>{{ s.month }}</td>
+            <td>{{ s.year }}</td>
+            <td><input type="number" class="row-hours" value="{{ s.total_hours }}" step="0.1" max="9999"></td>
+            <td><input type="number" class="row-rate" value="{{ s.hourly_rate }}" step="0.1" max="9999"></td>
+            <td><input type="number" class="row-tax" value="{{ s.tax or 0 }}" step="0.1" max="9999"></td>
+            <td><textarea class="row-notes">{{ s.notes or '' }}</textarea></td>
+            <td><input type="number" class="row-total" value="{{ s.salary }}" readonly></td>
+            <td><i class="fa-solid fa-pen edit-btn" title="Edit"></i></td>
+            <td><i class="fa-solid fa-trash delete-btn" title="Delete"></i></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="d-flex gap-2 mb-4">
+        <button class="btn-gradient btn-save-emp" data-emp="{{ name }}"><i class="fa-solid fa-floppy-disk"></i> <span class="lang-text" data-ar="حفظ" data-en="Save" data-de="Speichern" data-sr="Sačuvaj">حفظ</span></button>
+        <button class="btn-gradient btn-calc" data-emp="{{ name }}"><i class="fa-solid fa-calculator"></i> <span class="lang-text" data-ar="آلة حاسبة" data-en="Calculator" data-de="Rechner" data-sr="Kalkulator">آلة حاسبة</span></button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+// theme toggle
+document.getElementById('toggle-theme').addEventListener('click', ()=>document.body.classList.toggle('dark'));
+
+// language switch
+const langSelect = document.getElementById('langSelect');
+const savedLang = localStorage.getItem('selectedLang');
+if(savedLang){
+  langSelect.value = savedLang;
+  document.querySelectorAll('.lang-text').forEach(el=>el.textContent = el.dataset[savedLang]);
+  document.body.setAttribute('dir', savedLang==='ar'?'rtl':'ltr');
+}
+langSelect.addEventListener('change', function(){
+  const lang = this.value;
+  localStorage.setItem('selectedLang', lang);
+  document.querySelectorAll('.lang-text').forEach(el=>el.textContent = el.dataset[lang]);
+  document.body.setAttribute('dir', lang==='ar'?'rtl':'ltr');
+});
+
+// employee details toggle
+document.querySelectorAll('.emp-section').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const emp = btn.dataset.emp;
+    document.querySelectorAll('.emp-section').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.emp-detail').forEach(d=>d.style.display='none');
+    const detail = document.querySelector(`.emp-detail[data-emp="${emp}"]`);
+    if(detail){ recalcDetail(detail); attachRowListeners(detail); detail.style.display='block'; }
+  });
+});
+
+function recalcDetail(detail){
+  let sumH=0, sumS=0;
+  detail.querySelectorAll('tbody tr').forEach(r=>{
+    const hours = parseFloat(r.querySelector('.row-hours').value)||0;
+    const rate = parseFloat(r.querySelector('.row-rate').value)||0;
+    const tax = parseFloat(r.querySelector('.row-tax').value)||0;
+    const total = Math.max(0,hours*rate - tax);
+    r.querySelector('.row-total').value = total.toFixed(2);
+    sumH += hours; sumS += total;
+  });
+  detail.querySelector('.sum-hours').textContent=sumH.toFixed(2);
+  detail.querySelector('.sum-salary').textContent=sumS.toFixed(2);
+}
+
+function attachRowListeners(detail){
+  detail.querySelectorAll('.row-hours,.row-rate,.row-tax').forEach(inp=>{
+    inp.oninput = ()=> recalcDetail(detail);
+  });
+}
+
+// save employee
+document.querySelectorAll('.btn-save-emp').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const emp = btn.dataset.emp;
+    const detail = document.querySelector(`.emp-detail[data-emp="${emp}"]`);
+    const payload = Array.from(detail.querySelectorAll('tbody tr')).map(r=>{
+      return {
+        id: r.dataset.id,
+        hours: parseFloat(r.querySelector('.row-hours').value)||0,
+        rate: parseFloat(r.querySelector('.row-rate').value)||0,
+        tax: parseFloat(r.querySelector('.row-tax').value)||0,
+        notes: r.querySelector('.row-notes').value||''
+      };
+    });
+    try{
+      const res = await fetch('/update_salaries',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({salaries:payload})});
+      const data = await res.json();
+      alert(data.success ? 'تم حفظ التعديلات ✅' : 'خطأ أثناء الحفظ');
+      if(data.success) location.reload();
+    }catch(e){ alert('تعذر الوصول إلى الخادم'); }
+  });
+});
+
+// calculator
+document.querySelectorAll('.btn-calc').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const emp = btn.dataset.emp;
+    const detail = document.querySelector(`.emp-detail[data-emp="${emp}"]`);
+    let totalH = 0;
+    detail.querySelectorAll('.row-hours').forEach(h=> totalH += parseFloat(h.value)||0);
+    alert(`إجمالي عدد الساعات: ${totalH}`);
+  });
+});
+
+// delete
+document.querySelectorAll('.delete-btn').forEach(d=>{
+  d.addEventListener('click', async ()=>{
+    const tr = d.closest('tr');
+    const id = tr.dataset.id;
+    if(!confirm('هل تريد حذف هذا الصف؟')) return;
+    try{
+      const res = await fetch(`/delete_salary/${id}`, { method:'DELETE' });
+      const data = await res.json();
+      alert(data.message || 'تم الحذف');
+      location.reload();
+    }catch(e){ alert('خطأ'); }
+  });
+});
+</script>
+
+</body>
+</html>

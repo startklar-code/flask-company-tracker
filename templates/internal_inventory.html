@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}إدارة المخزون الداخلي - Fasogips{% endblock %}
+
+{% block back_button %}
+<a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+  <i class="fa-solid fa-arrow-right"></i> رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- الهيدر -->
+<header>
+  <h1>📦 إدارة المخزون الداخلي</h1>
+</header>
+
+<!-- 🟦 البطاقات / الأزرار -->
+<div class="dashboard">
+  <a href="{{ url_for('clothes') }}" class="card" style="background: linear-gradient(135deg,#36d1dc,#5b86e5);">
+    <i class="fa-solid fa-shirt fa-2x"></i>
+    <div>الملابس</div>
+  </a>
+
+  <a href="{{ url_for('machines') }}" class="card" style="background: linear-gradient(135deg,#ff416c,#ff4b2b);">
+    <i class="fa-solid fa-gears fa-2x"></i>
+    <div>الماكينات</div>
+  </a>
+
+  <a href="{{ url_for('building_management') }}" class="card" style="background: linear-gradient(135deg,#11998e,#38ef7d);">
+    <i class="fa-solid fa-building fa-2x"></i>
+    <div>إدارة المبنى</div>
+  </a>
+
+  <a href="{{ url_for('mulda') }}" class="card" style="background: linear-gradient(135deg,#fc4a1a,#f7b733);">
+    <i class="fa-solid fa-dumpster fa-2x"></i>
+    <div>Mulda (حافظات القمامة)</div>
+  </a>
+</div>
+
+<style>
+/* 👇 تنسيق البطاقات */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 25px;
+  margin: 20px 40px;
+}
+
+.dashboard .card {
+  border-radius: 20px;
+  text-align: center;
+  padding: 30px 15px;
+  transition: transform 0.3s, box-shadow 0.3s;
+  cursor: pointer;
+  color: white;
+  font-weight: bold;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  text-decoration: none;
+}
+
+.dashboard .card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+}
+
+.dashboard .card i {
+  margin-bottom: 10px;
+}
+
+/* الوضع الداكن */
+body.dark .dashboard .card {
+  color: white;
+}
+
+/* 🌍 استرجاع فقاعة الترجمة */
+#google_translate_element {
+  display: block;
+  margin-left: 15px;
+}
+</style>
+
+<!-- 🌍 Google Translate -->
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'ar',
+    includedLanguages: 'ar,en,fr,it,de,sr,mk,sq,si,me,ro,bs,hr',
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+  }, 'google_translate_element');
+}
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+{% endblock %}

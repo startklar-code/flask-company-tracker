@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title data-i18n="title">إدارة المشاريع</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f9fafb; padding: 25px; font-family: 'Segoe UI', sans-serif; color: #333; transition: all 0.3s ease; }
+    h1, h4 { font-weight: 700; color: #34495e; }
+    .navbar { background: linear-gradient(45deg, #4a90e2, #357ABD); }
+    .navbar a { color: white !important; font-weight: 600; }
+    .form-section { background: #ffffff; padding: 25px; border-radius: 15px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
+    .btn-primary { background: linear-gradient(45deg, #4a90e2, #357ABD); border: none; border-radius: 12px; }
+    .table-responsive { box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-radius: 12px; overflow: hidden; margin-top: 20px; }
+    table thead th { background-color: #4a90e2; color: white; text-align: center; font-weight: 700; }
+    table tbody tr:hover { background: #f1f5fb; }
+    .modal-header { background: #4a90e2; color: white; }
+    body.dark { background-color: #1e1e2f; color: #ddd; }
+    body.dark .form-section, body.dark .modal-content { background-color: #2b2b3c; color: #ddd; }
+    body.dark table thead th { background-color: #333; }
+    body.dark table tbody tr:hover { background: #2f2f44; }
+    body.dark .navbar { background: #111; }
+    body.dark .btn-primary { background: #555; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark mb-4 p-2">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#" data-i18n="header_title">📊 إدارة المشاريع</a>
+      <div class="d-flex">
+        <a href="/dashboard" class="btn btn-light btn-sm mx-1" data-i18n="back">⬅ العودة</a>
+        <a href="/projects-chart" class="btn btn-warning btn-sm mx-1" data-i18n="chart">📈 الرسم البياني</a>
+        <button id="toggleDark" class="btn btn-dark btn-sm mx-1">🌙 الوضع الليلي</button>
+        <select id="languageSwitcher" class="form-select form-select-sm mx-2">
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+          <option value="sr">Srpski</option>
+        </select>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="form-section mb-4">
+      <h4 class="mb-3" data-i18n="add_edit_project">➕ إضافة / تعديل مشروع</h4>
+      <form id="projectForm">
+        <input type="hidden" id="projectId">
+        <div class="row">
+          <div class="col-md-6 mb-2">
+            <label data-i18n="project_name">اسم المشروع</label>
+            <input type="text" id="name" class="form-control" required>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label data-i18n="original_price">السعر الأصلي</label>
+            <input type="number" id="original_price" class="form-control" required>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label data-i18n="raw_material_cost">تكلفة المواد</label>
+            <input type="number" id="raw_material_cost" class="form-control" required>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label data-i18n="hourly_rate">سعر الساعة</label>
+            <input type="number" id="hourly_rate" class="form-control" required>
+          </div>
+          <div class="col-md-3 mb-2">
+            <label data-i18n="start_date">تاريخ البدء</label>
+            <input type="date" id="start_date" class="form-control">
+          </div>
+          <div class="col-md-3 mb-2">
+            <label data-i18n="end_date">تاريخ الانتهاء</label>
+            <input type="date" id="end_date" class="form-control">
+          </div>
+          <div class="col-md-3 mb-2">
+            <label data-i18n="duration">المدة</label>
+            <input type="text" id="duration" class="form-control">
+          </div>
+        </div>
+
+        <hr>
+        <div class="row">
+          <div class="col-md-3 mb-2"><label>VorbreitGrundputz</label><input type="number" id="VorbreitGrundputz" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>Grundputz</label><input type="number" id="Grundputz" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>vorbreitWeissputz</label><input type="number" id="vorbreitWeissputz" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>WeissputzDecke</label><input type="number" id="WeissputzDecke" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>WeeissputzWand</label><input type="number" id="WeeissputzWand" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>GipserAbrieb</label><input type="number" id="GipserAbrieb" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>Constration</label><input type="number" id="Constration" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>Peplanken</label><input type="number" id="Peplanken" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>Nitz</label><input type="number" id="Nitz" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>FassadaAbrieb</label><input type="number" id="FassadaAbrieb" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>Abtiecken</label><input type="number" id="Abtiecken" class="form-control"></div>
+          <div class="col-md-3 mb-2"><label>Strichen</label><input type="number" id="Strichen" class="form-control"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-3" data-i18n="save">💾 حفظ</button>
+      </form>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered text-center align-middle">
+        <thead>
+          <tr>
+            <th data-i18n="project_name">اسم المشروع</th>
+            <th data-i18n="original_price">السعر الأصلي</th>
+            <th data-i18n="raw_material_cost">المواد</th>
+            <th data-i18n="hourly_rate">سعر الساعة</th>
+            <th data-i18n="profit_loss">الربح / الخسارة</th>
+            <th data-i18n="duration">المدة</th>
+            <th data-i18n="actions">إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="projectTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" data-i18n="project_details">📋 تفاصيل المشروع</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="modalContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ JSON ترجمة -->
+  <script>
+    const translations = {
+      ar: {
+        title: "إدارة المشاريع",
+        header_title: "📊 إدارة المشاريع",
+        back: "⬅ العودة",
+        chart: "📈 الرسم البياني",
+        add_edit_project: "➕ إضافة / تعديل مشروع",
+        project_name: "اسم المشروع",
+        original_price: "السعر الأصلي",
+        raw_material_cost: "المواد",
+        hourly_rate: "سعر الساعة",
+        start_date: "تاريخ البدء",
+        end_date: "تاريخ الانتهاء",
+        duration: "المدة",
+        save: "💾 حفظ",
+        profit_loss: "الربح / الخسارة",
+        actions: "إجراءات",
+        project_details: "📋 تفاصيل المشروع"
+      },
+      en: {
+        title: "Project Management",
+        header_title: "📊 Project Management",
+        back: "⬅ Back",
+        chart: "📈 Chart",
+        add_edit_project: "➕ Add / Edit Project",
+        project_name: "Project Name",
+        original_price: "Original Price",
+        raw_material_cost: "Material Cost",
+        hourly_rate: "Hourly Rate",
+        start_date: "Start Date",
+        end_date: "End Date",
+        duration: "Duration",
+        save: "💾 Save",
+        profit_loss: "Profit / Loss",
+        actions: "Actions",
+        project_details: "📋 Project Details"
+      },
+      de: {
+        title: "Projektverwaltung",
+        header_title: "📊 Projektverwaltung",
+        back: "⬅ Zurück",
+        chart: "📈 Diagramm",
+        add_edit_project: "➕ Projekt hinzufügen / bearbeiten",
+        project_name: "Projektname",
+        original_price: "Originalpreis",
+        raw_material_cost: "Materialkosten",
+        hourly_rate: "Stundensatz",
+        start_date: "Startdatum",
+        end_date: "Enddatum",
+        duration: "Dauer",
+        save: "💾 Speichern",
+        profit_loss: "Gewinn / Verlust",
+        actions: "Aktionen",
+        project_details: "📋 Projektdetails"
+      },
+      sr: {
+        title: "Upravljanje projektima",
+        header_title: "📊 Upravljanje projektima",
+        back: "⬅ Nazad",
+        chart: "📈 Grafikon",
+        add_edit_project: "➕ Dodaj / Izmeni projekat",
+        project_name: "Ime projekta",
+        original_price: "Originalna cena",
+        raw_material_cost: "Trošak materijala",
+        hourly_rate: "Satnica",
+        start_date: "Datum početka",
+        end_date: "Datum završetka",
+        duration: "Trajanje",
+        save: "💾 Sačuvaj",
+        profit_loss: "Profit / Gubitak",
+        actions: "Akcije",
+        project_details: "📋 Detalji projekta"
+      }
+    };
+
+    function translatePage(lang) {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if(translations[lang][key]) el.textContent = translations[lang][key];
+      });
+      document.documentElement.lang = lang;
+    }
+
+    document.getElementById('languageSwitcher').addEventListener('change', (e) => {
+      translatePage(e.target.value);
+    });
+
+    // بدء اللغة العربية افتراضياً
+    translatePage('de');
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- ✅ بقية الجافاسكريبت الأصلي للمشاريع (عرض، إضافة، تعديل، حذف) بدون تغيير -->
+  <script>
+let projectsData = [];
+
+// الوضع الليلي
+document.getElementById('toggleDark').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  document.getElementById('toggleDark').textContent =
+    document.body.classList.contains('dark') ? "☀️ الوضع النهاري" : "🌙 الوضع الليلي";
+});
+
+// جلب المشاريع وعرضها
+async function fetchProjects() {
+  const res = await fetch('/api/projects');
+  projectsData = await res.json();
+  const tbody = document.getElementById('projectTable');
+  tbody.innerHTML = '';
+
+  projectsData.forEach(project => {
+    const totalHours = parseFloat(project.total_worker_hours || 0);
+    const hourlyRate = parseFloat(project.hourly_rate || 0);
+    const rawMaterial = parseFloat(project.raw_material_cost || 0);
+    const originalPrice = parseFloat(project.original_price || 0);
+    const laborCost = totalHours * hourlyRate;
+    const totalCost = laborCost + rawMaterial;
+    const profit = originalPrice - totalCost;
+    const profitColor = profit >= 0 ? 'text-success' : 'text-danger';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${project.name}</td>
+      <td>${originalPrice.toFixed(2)}</td>
+      <td>${rawMaterial.toFixed(2)}</td>
+      <td><button class="btn btn-link btn-sm">عرض</button></td>
+      <td class="${profitColor} fw-bold">${profit.toFixed(2)}</td>
+      <td>${project.duration || ''}</td>
+      <td></td>
+    `;
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn btn-sm btn-outline-primary mx-1';
+    editBtn.textContent = '✏ تعديل';
+    editBtn.addEventListener('click', () => editProject(project));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'btn btn-sm btn-outline-danger mx-1';
+    deleteBtn.textContent = '🗑 حذف';
+    deleteBtn.addEventListener('click', () => deleteProject(project.id));
+
+    tr.querySelector('td:last-child').appendChild(editBtn);
+    tr.querySelector('td:last-child').appendChild(deleteBtn);
+
+    tr.querySelector('td:nth-child(4) button').addEventListener('click', () => showDetails(project.id));
+
+    tbody.appendChild(tr);
+  });
+}
+
+// عرض تفاصيل المشروع
+function showDetails(id) {
+  const project = projectsData.find(p => p.id === id);
+  if (!project) return;
+
+  let content = `<p><b>Originalpreis:</b> ${project.original_price}</p>
+                 <p><b>Materialkosten:</b> ${project.raw_material_cost}</p>
+                 <p><b>Stundensatz:</b> ${project.hourly_rate}</p>
+                 <p><b>Startdatum:</b> ${project.start_date || '-'}</p>
+                 <p><b>Enddatum:</b> ${project.end_date || '-'}</p>
+                 <hr>
+                 <ul class="list-group">
+                   <li class="list-group-item">VorbreitGrundputz: ${project.VorbreitGrundputz || 0}</li>
+                   <li class="list-group-item">Grundputz: ${project.Grundputz || 0}</li>
+                   <li class="list-group-item">vorbreitWeissputz: ${project.vorbreitWeissputz || 0}</li>
+                   <li class="list-group-item">WeissputzDecke: ${project.WeissputzDecke || 0}</li>
+                   <li class="list-group-item">WeeissputzWand: ${project.WeeissputzWand || 0}</li>
+                   <li class="list-group-item">GipserAbrieb: ${project.GipserAbrieb || 0}</li>
+                   <li class="list-group-item">Constration: ${project.Constration || 0}</li>
+                   <li class="list-group-item">Peplanken: ${project.Peplanken || 0}</li>
+                   <li class="list-group-item">Nitz: ${project.Nitz || 0}</li>
+                   <li class="list-group-item">FassadaAbrieb: ${project.FassadaAbrieb || 0}</li>
+                   <li class="list-group-item">Abtiecken: ${project.Abtiecken || 0}</li>
+                   <li class="list-group-item">Strichen: ${project.Strichen || 0}</li>
+                 </ul>
+                 <hr>
+                 <p><b>total stunden:</b> ${project.total_worker_hours || 0}</p>`;
+  document.getElementById('modalContent').innerHTML = content;
+  new bootstrap.Modal(document.getElementById('detailsModal')).show();
+}
+
+// إضافة أو تعديل مشروع
+document.getElementById('projectForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('projectId').value;
+
+  const project = {
+    name: document.getElementById('name').value,
+    originalPrice: parseFloat(document.getElementById('original_price').value || 0),
+    rawMaterialCost: parseFloat(document.getElementById('raw_material_cost').value || 0),
+    hourlyRate: parseFloat(document.getElementById('hourly_rate').value || 50),
+    startDate: document.getElementById('start_date').value,
+    endDate: document.getElementById('end_date').value,
+    duration: document.getElementById('duration').value,
+    VorbreitGrundputz: parseFloat(document.getElementById('VorbreitGrundputz').value || 0),
+    Grundputz: parseFloat(document.getElementById('Grundputz').value || 0),
+    vorbreitWeissputz: parseFloat(document.getElementById('vorbreitWeissputz').value || 0),
+    WeissputzDecke: parseFloat(document.getElementById('WeissputzDecke').value || 0),
+    WeeissputzWand: parseFloat(document.getElementById('WeeissputzWand').value || 0),
+    GipserAbrieb: parseFloat(document.getElementById('GipserAbrieb').value || 0),
+    Constration: parseFloat(document.getElementById('Constration').value || 0),
+    Peplanken: parseFloat(document.getElementById('Peplanken').value || 0),
+    Nitz: parseFloat(document.getElementById('Nitz').value || 0),
+    FassadaAbrieb: parseFloat(document.getElementById('FassadaAbrieb').value || 0),
+    Abtiecken: parseFloat(document.getElementById('Abtiecken').value || 0),
+    Strichen: parseFloat(document.getElementById('Strichen').value || 0)
+  };
+
+  const url = id ? `/api/projects/${id}` : '/api/projects';
+  const method = id ? 'PUT' : 'POST';
+
+  await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(project)
+  });
+
+  document.getElementById('projectForm').reset();
+  document.getElementById('projectId').value = '';
+  fetchProjects();
+});
+
+// تعبئة النموذج للتعديل
+function editProject(project) {
+  document.getElementById('projectId').value = project.id;
+  document.getElementById('name').value = project.name;
+  document.getElementById('original_price').value = project.original_price || 0;
+  document.getElementById('raw_material_cost').value = project.raw_material_cost || 0;
+  document.getElementById('hourly_rate').value = project.hourly_rate || 50;
+  document.getElementById('start_date').value = project.start_date || '';
+  document.getElementById('end_date').value = project.end_date || '';
+  document.getElementById('duration').value = project.duration || '';
+  document.getElementById('VorbreitGrundputz').value = project.VorbreitGrundputz || 0;
+  document.getElementById('Grundputz').value = project.Grundputz || 0;
+  document.getElementById('vorbreitWeissputz').value = project.vorbreitWeissputz || 0;
+  document.getElementById('WeissputzDecke').value = project.WeissputzDecke || 0;
+  document.getElementById('WeeissputzWand').value = project.WeeissputzWand || 0;
+  document.getElementById('GipserAbrieb').value = project.GipserAbrieb || 0;
+  document.getElementById('Constration').value = project.Constration || 0;
+  document.getElementById('Peplanken').value = project.Peplanken || 0;
+  document.getElementById('Nitz').value = project.Nitz || 0;
+  document.getElementById('FassadaAbrieb').value = project.FassadaAbrieb || 0;
+  document.getElementById('Abtiecken').value = project.Abtiecken || 0;
+  document.getElementById('Strichen').value = project.Strichen || 0;
+}
+
+// حذف مشروع
+async function deleteProject(id) {
+  if (!confirm("Möchten Sie wirklich löschen?")) return;
+  await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+  fetchProjects();
+}
+
+fetchProjects();
+</script>
+</body>
+</html>

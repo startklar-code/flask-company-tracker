@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الوجه - Fasogips</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+  <h2>📷 قم بتسجيل وجهك</h2>
+  <p>يرجى فتح الكاميرا والتقاط صورة لوجهك لتتمكن من تسجيل الدخول بالوجه لاحقًا</p>
+  <video id="video" autoplay muted width="300" height="220"></video>
+  <button id="start-camera">فتح الكاميرا</button>
+  <button id="capture" style="display:none;">التقاط وحفظ الوجه</button>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const startBtn = document.getElementById('start-camera');
+const captureBtn = document.getElementById('capture');
+
+startBtn.addEventListener('click', async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({video:true});
+    video.srcObject = stream;
+    video.style.display = 'block';
+    captureBtn.style.display = 'inline-block';
+});
+
+captureBtn.addEventListener('click', async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 300;
+    canvas.height = video.videoHeight || 220;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = canvas.toDataURL('image/png');
+
+    const res = await fetch('/save_face/{{ session["temp_user_id"] }}', {
+        method: 'POST',
+        headers: {'Content-Type':'application/x-www-form-urlencoded'},
+        body: `image=${encodeURIComponent(imageData)}`
+    });
+    const data = await res.json();
+    if(data.success){
+        alert("✅ تم حفظ الوجه بنجاح! يمكنك الآن تسجيل الدخول.");
+        window.location.href = "/";
+    } else {
+        alert("❌ حدث خطأ أثناء حفظ الوجه. حاول مرة أخرى.");
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <title>لوحة العامل</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+
+    <div class="container">
+        <div class="header">
+            <div id="google_translate_element" class="text-center mb-3"></div>
+
+    <script type="text/javascript">
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'ar',
+                includedLanguages: 'de,en,ar,it,sr,sq',
+                layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+            }, 'google_translate_element');
+        }
+    </script>
+    <script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+    {% block content %}{% endblock %}
+             <h2>مرحبا {{ username }}</h2>
+             <a href="{{ url_for('logout') }}" class="logout-button">🚪 تسجيل الخروج</a>
+        </div>
+
+        <h2>مرحبا، {{ username }} - تسجيل ساعات العمل</h2>
+
+
+        <form method="POST" action="{{ url_for('add_work') }}">
+            <label>اسم المشروع</label>
+            <input type="text" name="project_name" required />
+
+            <label>التاريخ</label>
+            <input type="date" name="work_date" required />
+
+            <label>ساعات العمل</label>
+            <input type="number" name="hours_worked" step="0.1" min="0" required />
+
+            <label>سعر الساعة</label>
+            <input type="number" name="hourly_rate" step="0.01" min="0" required />
+
+            <label>الإجازة (عدد الأيام المتبقية)</label>
+            <input type="number" name="vacation_days" min="0" required />
+
+            <button type="submit">حفظ</button>
+        </form>
+
+        <h3>السجلات المسجلة</h3>
+        {% if records %}
+        <table>
+            <thead>
+                <tr>
+                    <th>المشروع</th>
+                    <th>التاريخ</th>
+                    <th>ساعات العمل</th>
+                    <th>سعر الساعة</th>
+                    <th>الإجازة المتبقية</th>
+                    <th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in records %}
+                <tr>
+                    <td>{{ rec.project_name }}</td>
+                    <td>{{ rec.work_date }}</td>
+                    <td>{{ rec.hours_worked }}</td>
+                    <td>{{ rec.hourly_rate }}</td>
+                    <td>{{ rec.vacation_days }}</td>
+                    <td>
+                        <a href="{{ url_for('edit_work', work_id=rec.id) }}">تعديل</a> |
+                        <a href="{{ url_for('delete_work', work_id=rec.id) }}" onclick="return confirm('هل تريد الحذف فعلاً؟')">حذف</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>لا توجد سجلات بعد.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

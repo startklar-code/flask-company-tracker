@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-key="title">📊 مراقبة ساعات العمل - Fasogips</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body { font-family: 'Cairo', sans-serif; transition: background 0.5s, direction 0.5s; }
+body.dark { background:#1e1e2f; color:#f1f1f1; }
+header { text-align:center; padding:20px; background:linear-gradient(135deg,#4e54c8,#8f94fb); color:white; border-radius:0 0 20px 20px; }
+.logo-box img { width:80px; margin-bottom:10px; transition: transform 0.3s; }
+.logo-box img:hover { transform: scale(1.1); }
+.topbar { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:#4e54c8; color:white; }
+table th, table td { text-align:center; }
+.weekend { background:#ffcccc !important; color:#b30000; font-weight:bold; }
+.workday { background:#ddffdd !important; }
+.card-summary { border-radius:12px; box-shadow:0 3px 6px rgba(0,0,0,0.1); }
+.btn-gradient { background:linear-gradient(135deg,#6a11cb,#2575fc); color:white; border:none; }
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="d-flex align-items-center gap-2">
+    <button id="toggle-theme" class="btn btn-light"><i id="theme-icon" class="fa-solid fa-moon"></i></button>
+    <select id="lang-select" class="form-select form-select-sm">
+      <option value="ar">🇸🇦 عربي</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="de">🇩🇪 Deutsch</option>
+      <option value="sr">🇷🇸 Српски</option>
+    </select>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-warning"><i class="fa-solid fa-arrow-left"></i> <span data-key="back_btn">عودة</span></a>
+    <a href="{{ url_for('logout') }}" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket"></i> <span data-key="logout_btn">خروج</span></a>
+  </div>
+</div>
+
+<header>
+<div class="logo-box">
+<img src="{{ url_for('static', filename='icon-192.png') }}" alt="Logo">
+</div>
+<h1 data-key="title">📊 مراقبة ساعات العمل</h1>
+</header>
+
+<!-- Filter -->
+<div class="container my-4">
+<form method="get" action="{{ url_for('arbeitszeitkontrolle') }}" class="row g-3">
+  <div class="col-md-4">
+    <label class="form-label" data-key="employee_label">اختر الموظف</label>
+    <select class="form-select" name="employee_name" required>
+      {% for u in users %}
+        <option value="{{ u }}" {% if selected_name==u %}selected{% endif %}>{{ u }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" data-key="month_label">الشهر</label>
+    <input type="number" class="form-control" name="month" value="{{ selected_month }}" min="1" max="12" required>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" data-key="year_label">السنة</label>
+    <input type="number" class="form-control" name="year" value="{{ selected_year }}" required>
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    <button type="submit" class="btn btn-gradient w-100"><i class="fa-solid fa-filter"></i> <span data-key="show_button">عرض</span></button>
+  </div>
+</form>
+</div>
+
+<!-- Monthly table -->
+{% if selected_month and selected_name %}
+<div class="container my-4">
+<h4 class="text-center">{{ selected_month }}/{{ selected_year }} - {{ selected_name }}</h4>
+<table class="table table-bordered text-center">
+  <thead>
+    <tr>
+      {% for d in range(1, days_in_month+1) %}
+        {% set wd = weekdays[d] %}
+        <th class="{% if wd==6 %}weekend{% else %}workday{% endif %}">{{ d }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      {% for d in range(1, days_in_month+1) %}
+        {% set wd = weekdays[d] %}
+        <td class="{% if wd==6 %}weekend{% else %}workday{% endif %}">{{ days_hours.get(d, 0) }}</td>
+      {% endfor %}
+    </tr>
+  </tbody>
+</table>
+
+<!-- Save Excel for month -->
+<div class="text-center my-3">
+<form method="post" action="{{ url_for('save_excel') }}">
+<input type="hidden" name="employee" value="{{ selected_name }}">
+<input type="hidden" name="month" value="{{ selected_month }}">
+<input type="hidden" name="year" value="{{ selected_year }}">
+<button type="submit" class="btn btn-success btn-lg"><i class="fa-solid fa-file-excel"></i> <span data-key="save_excel_month">حفظ Excel للشهر</span></button>
+</form>
+</div>
+</div>
+{% endif %}
+
+<!-- Yearly summary -->
+{% if selected_year and selected_name %}
+<div class="container my-4">
+<h4 class="text-center" data-key="year_summary">📅 ملخص السنة</h4>
+<table class="table table-bordered text-center">
+  <thead>
+    <tr>
+      <th data-key="month_label">الشهر</th>
+      {% for m in range(1,13) %}
+        <th>{{ ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1] }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td data-key="required_hours">📌 الساعات المفروضة</td>
+      {% for m in range(1,13) %}
+        <td>{{ year_required_hours.get(m,0) }}</td>
+      {% endfor %}
+    </tr>
+    <tr>
+      <td data-key="total_hours">⏱ ساعات العامل</td>
+      {% for m in range(1,13) %}
+        <td>{{ year_total_hours.get(m,0) }}</td>
+      {% endfor %}
+    </tr>
+    <tr>
+      <td data-key="diff_hours">⚖️ الفرق</td>
+      {% for m in range(1,13) %}
+        <td>{{ year_diff_hours.get(m,0) }}</td>
+      {% endfor %}
+    </tr>
+    <tr>
+      <td data-key="year_total">🧮 المجموع</td>
+      <td>{{ year_required_hours.values()|sum }}</td>
+      <td>{{ year_total_hours.values()|sum }}</td>
+      <td>{{ year_diff_hours.values()|sum }}</td>
+      {% for m in range(4,13) %}<td></td>{% endfor %}
+    </tr>
+  </tbody>
+</table>
+
+<!-- Save Excel for year -->
+<div class="text-center my-3">
+<form method="post" action="{{ url_for('save_excel_year') }}">
+<input type="hidden" name="employee" value="{{ selected_name }}">
+<input type="hidden" name="year" value="{{ selected_year }}">
+<button type="submit" class="btn btn-success btn-lg"><i class="fa-solid fa-file-excel"></i> <span data-key="save_excel">حفظ Excel للسنة</span></button>
+</form>
+</div>
+</div>
+{% endif %}
+
+<script>
+const translations = {
+  "ar": { "title":"📊 مراقبة ساعات العمل","employee_label":"اختر الموظف","month_label":"الشهر","year_label":"السنة","show_button":"عرض","total_hours":"⏱ ساعات العامل","required_hours":"📌 الساعات المفروضة","diff_hours":"⚖️ الفرق","save_excel":"💾 حفظ Excel للسنة","save_excel_month":"💾 حفظ Excel للشهر","back_btn":"عودة","logout_btn":"خروج","year_summary":"📅 ملخص السنة","year_total":"🧮 المجموع" },
+  "en": { "title":"📊 Work Hours Control","employee_label":"Select Employee","month_label":"Month","year_label":"Year","show_button":"Show","total_hours":"⏱ Employee Hours","required_hours":"📌 Required Hours","diff_hours":"⚖️ Difference","save_excel":"💾 Save Excel (Year)","save_excel_month":"💾 Save Excel (Month)","back_btn":"Back","logout_btn":"Logout","year_summary":"📅 Year Summary","year_total":"🧮 Total" },
+  "de": { "title":"📊 Arbeitszeitkontrolle","employee_label":"Mitarbeiter auswählen","month_label":"Monat","year_label":"Jahr","show_button":"Anzeigen","total_hours":"⏱ Gearbeitete Stunden","required_hours":"📌 Sollstunden","diff_hours":"⚖️ Unterschied","save_excel":"💾 In Excel speichern (Jahr)","save_excel_month":"💾 In Excel speichern (Monat)","back_btn":"Zurück","logout_btn":"Abmelden","year_summary":"📅 Jahresübersicht","year_total":"🧮 Gesamt" },
+  "sr": { "title":"📊 Kontrola radnog vremena","employee_label":"Izaberi radnika","month_label":"Mesec","year_label":"Godina","show_button":"Prikaži","total_hours":"⏱ Radni sati","required_hours":"📌 Obavezni sati","diff_hours":"⚖️ Razlika","save_excel":"💾 Sačuvaj u Excel (Godina)","save_excel_month":"💾 Sačuvaj u Excel (Mesec)","back_btn":"Nazad","logout_btn":"Odjava","year_summary":"📅 Pregled godine","year_total":"🧮 Ukupno" }
+};
+
+function changeLanguage(lang){
+  const t=translations[lang];
+  document.querySelectorAll("[data-key]").forEach(el=>{ const key=el.dataset.key; if(t[key]) el.textContent=t[key]; });
+  if(lang==="ar"){ document.documentElement.dir="rtl"; document.body.style.direction="rtl"; }
+  else{ document.documentElement.dir="ltr"; document.body.style.direction="ltr"; }
+}
+
+document.getElementById("lang-select").addEventListener("change",function(){ const lang=this.value; localStorage.setItem("lang",lang); changeLanguage(lang); });
+window.addEventListener("load",function(){ const savedLang=localStorage.getItem("lang")||"ar"; document.getElementById("lang-select").value=savedLang; changeLanguage(savedLang); });
+
+// Dark mode
+document.getElementById('toggle-theme').addEventListener('click',function(){ document.body.classList.toggle('dark'); document.getElementById('theme-icon').classList.toggle('fa-sun'); });
+</script>
+
+</body>
+</html>
